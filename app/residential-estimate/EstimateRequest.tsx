@@ -1,7 +1,9 @@
 'use client';
 import {useRef,useState,type FormEvent} from 'react';
+import {useRouter} from 'next/navigation';
 
 export default function EstimateRequest(){
+  const router=useRouter();
   const [customer,setCustomer]=useState({name:'',email:'',phone:'',street:'',city:'',state:'North Carolina',zip:''});
   const [scope,setScope]=useState('exterior');
   const [details,setDetails]=useState('');
@@ -24,6 +26,7 @@ export default function EstimateRequest(){
       const result=await response.json();
       if(!response.ok||!result.id)throw Error(result.error||'Your request could not be confirmed. Please try again or contact Samson.');
       setSaved(true);
+      router.push('/residential-estimate/thank-you');
     }catch(failure){
       setError(failure instanceof Error?failure.message:'Your request could not be confirmed. Please try again or contact Samson.');
     }finally{
@@ -31,7 +34,7 @@ export default function EstimateRequest(){
     }
   }
 
-  if(saved)return <section className="assessmentForm" role="status"><h2>Your free-estimate request is received.</h2><p>Samson will contact you to review your windows and provide an estimate for your one-time cleaning.</p><p>We’ll agree on the price and service date with you before booking.</p></section>;
+  if(saved)return <section className="assessmentForm" role="status"><h2>Thank you for your request!</h2><p>Your free-estimate request has been received. Samson will be in touch within 24 hours.</p></section>;
 
   return <form className="assessmentForm residentialEstimateForm" onSubmit={submit}>
     <h2>Request your free estimate</h2>

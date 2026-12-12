@@ -1,0 +1,124 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const Module=require('node:module');
+const ts=require('typescript');
+const load=require('./scripts/test-module-loader.cjs');
+const estimates=load('app/residential-estimate/estimate-model.ts');
+const signups=load('app/storefront-signup-model.ts');
+const moduleForTest=new Module('estimate-notifications');
+moduleForTest.require=name=>{
+ if(name==='../zoho-trial/runtime-store')return {sharedDatabase:()=>{throw Error('Unexpected live database access')}};
+ if(name==='../residential-estimate/estimate-model')return estimates;
+ if(name==='../storefront-signup-model')return signups;
+ throw Error('Unexpected dependency '+name);
+};
+moduleForTest._compile(ts.transpileModule(fs.readFileSync('app/checkout/estimate-notifications.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,'estimate-notifications.js');
+const {drainEstimateNotifications:drain}=moduleForTest.exports;
+const relay='https://script.google.com/macros/s/fictional-deployment/exec';
+const createdAt='2026-12-11T14:00:00.000Z';
+const customer={name:'Sample Owner',email:'sample@example.invalid',phone:'2025550100',street:'123 Sample Street',city:'Concord',state:'North Carolina',zip:'28025'};
+const residential={...estimates.prepareResidentialEstimate({requestKey:'45fce2b4-9639-4478-8917-532fcabcb3fe',website:'',customer,scope:'exterior',details:'Two stories',contactConsent:true}),id:'a'.repeat(48),createdAt,status:'new',fingerprint:'a'.repeat(64)};
+const storefront={...signups.prepareStorefrontSignup({requestKey:'22fce2b4-9639-4478-8917-532fcabcb3fe',website:'',customer:{...customer,businessName:'Sample Shop'},selection:{kind:'storefront',planIndex:0,scheduleIndex:0,quantities:[0,0,0,0,0],cadence:'once',ladder:false,billingMode:'storefront-monthly',subscriptionConsent:false},contactConsent:true}),id:'b'.repeat(48),createdAt,status:'new',fingerprint:'b'.repeat(64)};
+const response=(id,status='sent',url='https://script.googleusercontent.com/macros/echo')=>({ok:true,url,json:async()=>({id,status})});
+
+function database(records=[residential]){
+ let clock=Date.parse(createdAt),failFinish=false;
+ const rows=records.map(record=>({table:record.id===storefront.id?'samson_storefront_signups':'samson_residential_estimates',record:structuredClone(record),status:'queued',attempts:0,nextAt:clock,lease:null,lastError:null,sentAt:null}));
+ const due=row=>row.status==='queued'&&row.nextAt<=clock||row.status==='sending'&&Date.parse(row.lease)<=clock-120000;
+ const sql=(strings,...values)=>{
+  if(typeof strings==='string')return {identifier:strings};
+  let statement=strings[0],bound=[];
+  values.forEach((value,index)=>{if(value?.identifier)statement+=value.identifier;else{statement+='?';bound.push(value)}statement+=strings[index+1]});
+  statement=statement.replace(/\s+/g,' ').trim();
+  const table=statement.match(/(?:UPDATE|FROM) (samson_[a-z_]+)/)?.[1];
+  assert(['samson_residential_estimates','samson_storefront_signups'].includes(table),'Unexpected table '+table);
+  const own=rows.filter(row=>row.table===table);
+  if(statement.includes('WHERE notification_attempts>=10')){
+   return own.filter(row=>row.attempts>=10&&due(row)).map(row=>{row.status='review_required';row.lease=null;return {id:row.record.id}});
+  }
+  if(statement.startsWith('WITH due AS')){
+   assert.match(statement,/FOR UPDATE SKIP LOCKED LIMIT 5/);
+   return own.filter(row=>row.attempts<10&&due(row)).slice(0,5).map(row=>{
+    row.status='sending';row.attempts++;row.lease=new Date(clock).toISOString();
+    return {id:row.record.id,record:structuredClone(row.record),attempts:row.attempts,lease:row.lease};
+   });
+  }
+  assert.match(statement,/notification_attempts=\? AND notification_lease_at=\?/);
+  if(failFinish){failFinish=false;throw Error('Fictional interrupted result save')}
+  const [status,nextAt,sentAt,error,id,attempts,lease]=bound;
+  const row=own.find(row=>row.record.id===id&&row.status==='sending'&&row.attempts===attempts&&row.lease===lease);
+  if(!row)return [];
+  Object.assign(row,{status,nextAt:Date.parse(nextAt),sentAt,lastError:error,lease:null});
+  return [{id}];
+ };
+ return {sql,rows,now:()=>clock,advance:milliseconds=>{clock+=milliseconds},failNextFinish:()=>{failFinish=true}};
+}
+
+(async()=>{
+ assert.deepEqual(await drain({webhookUrl:''}),{configured:false,sent:0,retry:0,reviewRequired:0});
+ for(const url of ['http://script.google.com/macros/s/demo/exec','https://elsewhere.example/macros/s/demo/exec',relay+'?to=other',relay+'#fragment','https://script.google.com/macros/s/demo/dev'])await assert.rejects(drain({webhookUrl:url}));
+
+ const both=database([residential,storefront]),payloads=[];
+ both.rows[1].record.estimate.monthlyCents=12345;
+ const options={webhookUrl:relay,sql:both.sql,now:both.now,fetch:async(url,init)=>{
+  assert.equal(url,relay);assert.equal(init.method,'POST');assert.equal(init.redirect,'follow');assert(init.signal);
+  const body=JSON.parse(init.body);payloads.push(body);
+  assert.equal(body.to,undefined);assert.equal(body.from,undefined);assert.equal(body.recipient,undefined);
+  return response(body.id);
+ }};
+ assert.equal((await drain(options)).sent,2);
+ assert.equal(both.rows.every(row=>row.status==='sent'&&row.attempts===1),true);
+ assert.deepEqual(Object.keys(payloads[0]).sort(),['createdAt','customer','details','id','kind','scope']);
+ assert.equal(payloads[0].kind,'residential-estimate');
+ assert.equal(payloads[1].kind,'storefront-signup');
+ assert.equal(payloads[1].monthlyCents,12345);
+ assert.deepEqual(payloads[1].services,storefront.estimate.services);
+ assert.equal((await drain(options)).sent,0);
+ assert.equal(payloads.length,2);
+
+ const retry=database(),ids=[];
+ let calls=0;
+ const retryOptions={webhookUrl:relay,sql:retry.sql,now:retry.now,fetch:async(_url,init)=>{
+  const body=JSON.parse(init.body);ids.push(body.id);calls++;
+  if(calls===1)throw Error('private-token-must-not-be-logged');
+  return response(body.id);
+ }};
+ assert.equal((await drain(retryOptions)).retry,1);
+ assert.equal(retry.rows[0].nextAt-retry.now(),60000);
+ assert.doesNotMatch(retry.rows[0].lastError,/private-token/);
+ await drain(retryOptions);assert.equal(calls,1);
+ retry.advance(60000);await drain(retryOptions);
+ assert.deepEqual(ids,[residential.id,residential.id]);
+
+ const concurrent=database();let sends=0;
+ const concurrentOptions={webhookUrl:relay,sql:concurrent.sql,now:concurrent.now,fetch:async()=>{sends++;return response(residential.id)}};
+ await Promise.all([drain(concurrentOptions),drain(concurrentOptions)]);
+ assert.equal(sends,1);
+
+ const stale=database();Object.assign(stale.rows[0],{status:'sending',attempts:1,lease:new Date(stale.now()-120001).toISOString()});
+ await drain({webhookUrl:relay,sql:stale.sql,now:stale.now,fetch:async()=>response(residential.id)});
+ assert.equal(stale.rows[0].attempts,2);assert.equal(stale.rows[0].status,'sent');
+
+ const exhausted=database();exhausted.rows[0].attempts=9;
+ await drain({webhookUrl:relay,sql:exhausted.sql,now:exhausted.now,fetch:async()=>response(residential.id,'retry')});
+ assert.equal(exhausted.rows[0].attempts,10);assert.equal(exhausted.rows[0].status,'review_required');
+ const crashed=database();Object.assign(crashed.rows[0],{status:'sending',attempts:10,lease:new Date(crashed.now()-120001).toISOString()});
+ await drain({webhookUrl:relay,sql:crashed.sql,now:crashed.now,fetch:async()=>{throw Error('Unexpected eleventh send')}});
+ assert.equal(crashed.rows[0].status,'review_required');assert.equal(crashed.rows[0].attempts,10);
+
+ for(const result of [response('wrong-id'),response(residential.id,'review_required'),response(residential.id,'sent','https://accounts.google.com/login')]){
+  const review=database();await drain({webhookUrl:relay,sql:review.sql,now:review.now,fetch:async()=>result});
+  assert.equal(review.rows[0].status,'review_required');
+ }
+ const invalid=database();invalid.rows[0].record.details='x'.repeat(2001);
+ await drain({webhookUrl:relay,sql:invalid.sql,now:invalid.now,fetch:async()=>{throw Error('Unexpected invalid-payload send')}});
+ assert.equal(invalid.rows[0].status,'review_required');
+
+ const interrupted=database();interrupted.failNextFinish();let repeated=0;
+ const interruptedOptions={webhookUrl:relay,sql:interrupted.sql,now:interrupted.now,fetch:async()=>{repeated++;return response(residential.id)}};
+ await assert.rejects(drain(interruptedOptions));
+ assert.equal(interrupted.rows[0].status,'sending');
+ interrupted.advance(120001);await drain(interruptedOptions);
+ assert.equal(repeated,2);assert.equal(interrupted.rows[0].status,'sent');
+ console.log('PASS: owner-only bounded payloads for both request types, stored signup prices, configured relay URL checks, atomic claims, concurrent drains, retry delays, stale leases, ten-attempt limit and interrupted-result recovery. No network or live database access.');
+})().catch(error=>{console.error(error);process.exitCode=1});

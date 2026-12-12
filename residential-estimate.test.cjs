@@ -56,7 +56,7 @@ for(const change of [
  let inserted=0;
  const sql=async(strings,...values)=>{
   const statement=strings.join('?').replace(/\s+/g,' ').trim();
-  if(statement.startsWith('SELECT record FROM samson_residential_estimates'))return [...records.values()].map(record=>({record}));
+  if(statement.startsWith('SELECT record,notification_status')&&statement.includes('FROM samson_residential_estimates'))return [...records.values()].map(record=>({record}));
   assert.match(statement,/^INSERT INTO samson_residential_estimates\(/);
   assert.match(statement,/ON CONFLICT\(request_key\) DO UPDATE SET request_key=EXCLUDED.request_key WHERE samson_residential_estimates.fingerprint=EXCLUDED.fingerprint RETURNING record$/);
   const [id,key,fingerprint,record,createdAt]=values;

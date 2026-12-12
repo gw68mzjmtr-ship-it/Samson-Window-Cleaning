@@ -7,6 +7,7 @@ export async function register(){
  const timer=setInterval(async()=>{
   if(running)return;running=true;
   try{
+    try{const {drainEstimateNotifications}=await import('./app/checkout/estimate-notifications');await drainEstimateNotifications()}catch{console.warn('An estimate notification needs attention; other checks continue.')}
    if(process.env.SAMSON_LIVE_CHECKOUT_MODE){const {processLivePaymentEvents,expireLiveOrders,emailConfirmedOrder,activateStorefront}=await import('./app/checkout/engine');await processLivePaymentEvents();await expireLiveOrders();const {sharedBookings}=await import('./app/zoho-trial/runtime-store');for(const booking of await sharedBookings().records())if(booking.paymentEnvironment==='production'&&booking.phase==='confirmed')try{await activateStorefront(booking.id);await emailConfirmedOrder(booking.id)}catch{console.warn('A booking confirmation email needs review.')}}
    if(process.env.SAMSON_LIVE_CHECKOUT_MODE){const {processStorefrontRenewals}=await import('./app/checkout/storefront-worker');await processStorefrontRenewals()}
    const workflow=bookingWorkflow();for(const b of await workflow.records()){

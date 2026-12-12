@@ -1,10 +1,8 @@
 import {headers} from 'next/headers';
 import {notFound} from 'next/navigation';
 import {localTrialAllowed} from '../server';
-import {listStorefrontSignups} from '../../checkout/storefront-signups';
-import type {StorefrontSignup} from '../../storefront-signup-model';
-import {listResidentialEstimates} from '../../checkout/residential-estimates';
-import type {ResidentialEstimate} from '../../residential-estimate/estimate-model';
+import {listStorefrontSignups,type StorefrontSignupWithNotification} from '../../checkout/storefront-signups';
+import {listResidentialEstimates,type ResidentialEstimateWithNotification} from '../../checkout/residential-estimates';
 import '../../booking/walkthrough/walkthrough.css';
 
 export const dynamic='force-dynamic';
@@ -13,8 +11,8 @@ const money=(cents:number)=>(cents/100).toLocaleString('en-US',{style:'currency'
 
 export default async function Page(){
  if(!localTrialAllowed((await headers()).get('host')))notFound();
- let signups:StorefrontSignup[]|undefined;
- let estimates:ResidentialEstimate[]|undefined;
+ let signups:StorefrontSignupWithNotification[]|undefined;
+ let estimates:ResidentialEstimateWithNotification[]|undefined;
  const [signupResult,estimateResult]=await Promise.allSettled([listStorefrontSignups(),listResidentialEstimates()]);
  if(signupResult.status==='fulfilled')signups=signupResult.value;
  if(estimateResult.status==='fulfilled')estimates=estimateResult.value;
@@ -32,6 +30,8 @@ export default async function Page(){
    <p>Estimated monthly service {money(signup.estimate.monthlyCents)} · One-time work {money(signup.estimate.oneTimeCents)} · First full-month estimate {money(signup.estimate.firstEstimateCents)}</p>
    <p>Confirm the first service period and final amount with the customer.</p>
    <p>Contact permission received {new Date(signup.createdAt).toLocaleString('en-US',{timeZone:'America/New_York'})} Eastern · {signup.consentText}</p>
+   <p>Email to Zach · {({queued:'Queued for delivery',sending:'Sending',sent:'Sent',review_required:'Needs owner review'})[signup.notificationStatus||'queued']} · {signup.notificationAttempts||0} attempts{signup.notificationSentAt?' · '+new Date(signup.notificationSentAt).toLocaleString('en-US',{timeZone:'America/New_York'})+' Eastern':''}</p>
+   {signup.notificationLastError&&<p>{signup.notificationLastError}</p>}
    <small>Signup {signup.id} · {signup.status}</small>
   </article>):<p>No storefront signups have been received yet.</p>}
   <h2 style={{marginTop:40}}>Residential free estimates</h2>
@@ -42,6 +42,8 @@ export default async function Page(){
    <p>Requested service · {({'exterior':'Exterior window cleaning','inside-and-out':'Inside and outside window cleaning','unsure':'Needs help choosing services'})[estimate.scope]}</p>
    {estimate.details&&<p style={{whiteSpace:'pre-wrap'}}>{estimate.details}</p>}
    <p>Contact permission received {new Date(estimate.createdAt).toLocaleString('en-US',{timeZone:'America/New_York'})} Eastern · {estimate.consentText}</p>
+   <p>Email to Zach · {({queued:'Queued for delivery',sending:'Sending',sent:'Sent',review_required:'Needs owner review'})[estimate.notificationStatus||'queued']} · {estimate.notificationAttempts||0} attempts{estimate.notificationSentAt?' · '+new Date(estimate.notificationSentAt).toLocaleString('en-US',{timeZone:'America/New_York'})+' Eastern':''}</p>
+   {estimate.notificationLastError&&<p>{estimate.notificationLastError}</p>}
    <small>Estimate request {estimate.id} · {estimate.status}</small>
   </article>):<p>No residential estimate requests have been received yet.</p>}
   <p>Latest 200 requests of each type shown. Reload to refresh.</p>
