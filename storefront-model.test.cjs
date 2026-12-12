@@ -19,7 +19,7 @@ for(let plan=0;plan<5;plan++)for(let schedule=0;schedule<3;schedule++)for(const 
  assert(s.recurring.scopeNotes.some(note=>note.includes('Small interior panes × 2')));
 }
 const once=model.storefrontOrderSnapshot({...base,planIndex:1,quantities:[2,0,0,0,0],ladder:true},visits('2026-11-02',0));
-assert.equal(once.initialTotalCents,8900);assert.equal(once.repeatTotalCents,4900);
+assert.equal(once.initialTotalCents,7900);assert.equal(once.repeatTotalCents,4900);
 assert.equal(model.storefrontPeriodSlots('2027-02-01',2).length,4);
 assert.equal(model.storefrontPeriodSlots('2026-11-02',2).length,5);
 assert(model.validateStorefrontVisits(base,visits('2026-11-02',0),'2026-10-30'));

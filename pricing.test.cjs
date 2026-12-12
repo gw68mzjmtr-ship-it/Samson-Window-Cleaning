@@ -13,21 +13,21 @@ for(let p=0;p<5;p++)for(let s=0;s<3;s++){
 for (const quantities of [[1,0,0,0,0],[2,0,0,0,0],[10,5,8,3,2]]) {
  const withLadder=q(0,0,quantities,'once',true);
  const withoutLadder=q(0,0,quantities,'once',false);
- assert.equal(withLadder.ladderPerVisit,20);
- assert.equal(withLadder.oneTime-withoutLadder.oneTime,20);
+ assert.equal(withLadder.ladderPerVisit,10);
+ assert.equal(withLadder.oneTime-withoutLadder.oneTime,10);
 }
 const firstBillExample=q(1,0,[2,0,0,0,0],'once',true);
-assert.equal(firstBillExample.firstBill,89);assert.equal(firstBillExample.monthly,49);assert.equal(firstBillExample.oneTime,40);
-assert.equal(q(1,0,[2,0,0,0,0],'every',true).firstBill,89);
+assert.equal(firstBillExample.firstBill,79);assert.equal(firstBillExample.monthly,49);assert.equal(firstBillExample.oneTime,30);
+assert.equal(q(1,0,[2,0,0,0,0],'every',true).firstBill,79);
 assert.equal(q(1,0,[0,0,0,0,0],'once',true).firstBill,49);
 let r=q(1,0,[2,0,2,0,0],'once',true);
-assert.equal(r.monthly,49);assert.equal(r.interiorPerVisit,70);assert.equal(r.oneTime,90);
+assert.equal(r.monthly,49);assert.equal(r.interiorPerVisit,70);assert.equal(r.oneTime,80);
 r=q(1,1,[2,0,2,0,0],'every',true);
-assert.equal(r.monthly,300);assert.equal(r.oneTime,0);assert.equal(r.recurringInterior,180);
+assert.equal(r.monthly,280);assert.equal(r.oneTime,0);assert.equal(r.recurringInterior,160);
 r=q(0,2,[1,0,0,0,0],'every',true);
-assert.equal(r.monthly,305);assert.equal(r.recurringInterior,130);
+assert.equal(r.monthly,261.67);assert.equal(r.recurringInterior,86.67);
 r=q(1,2,[0,1,0,0,0],'every',true);
-assert.equal(r.recurringInterior,151.67);assert.equal(r.monthly,411.67);
+assert.equal(r.recurringInterior,108.33);assert.equal(r.monthly,368.33);
 assert.throws(()=>q(0,0,[-1,0,0,0,0],'once',false));
 assert.throws(()=>q(0,0,[1.2,0,0,0,0],'once',false));
 assert.throws(()=>q(0,0,[101,0,0,0,0],'once',false));

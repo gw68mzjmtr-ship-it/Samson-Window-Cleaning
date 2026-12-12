@@ -30,8 +30,8 @@ test('the confirmed one-time or recurring interior choice uses current per-pane 
   const selected={...input.selection,quantities,cadence,ladder};await flow.submit(selected,async body=>{saved=JSON.parse(body);return savedId});
   const server=prepareStorefrontSignup(saved),quote=calculateCommercialQuote(1,scheduleIndex,quantities,cadence,ladder);
   assert.deepEqual(saved.selection,selected);assert.equal(server.estimate.monthlyCents,Math.round(quote.monthly*100));assert.equal(server.estimate.oneTimeCents,Math.round(quote.oneTime*100));assert.equal(server.estimate.firstEstimateCents,Math.round(quote.firstBill*100));
-  if(scheduleIndex===2){assert.equal(server.estimate.monthlyCents,39000);assert.equal(server.estimate.oneTimeCents,0)}
-  if(cadence==='once'){assert.equal(server.estimate.monthlyCents,4900);assert.equal(server.estimate.oneTimeCents,4000);assert.equal(server.estimate.firstEstimateCents,8900)}
+  if(scheduleIndex===2){assert.equal(server.estimate.monthlyCents,34667);assert.equal(server.estimate.oneTimeCents,0)}
+  if(cadence==='once'){assert.equal(server.estimate.monthlyCents,4900);assert.equal(server.estimate.oneTimeCents,3000);assert.equal(server.estimate.firstEstimateCents,7900)}
  }
 });
 

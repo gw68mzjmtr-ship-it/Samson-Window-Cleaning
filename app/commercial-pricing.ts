@@ -18,6 +18,7 @@ export const interiorPanes = [
   {name:'Very large', price:50, example:'Extra large window', area:'Over 35–50 sq ft', width:82, height:72},
 ] as const;
 export type InteriorCadence = 'once' | 'every';
+export const storefrontLadderFee = 10;
 export function calculateCommercialQuote(planIndex:number, scheduleIndex:number, quantities:number[], cadence:InteriorCadence, ladder:boolean) {
   if (!Number.isInteger(planIndex) || !storefrontPlans[planIndex] || !Number.isInteger(scheduleIndex) || !schedules[scheduleIndex]) throw new Error('Choose a valid plan and schedule.');
   if (quantities.length !== interiorPanes.length || quantities.some(q=>!Number.isInteger(q)||q<0||q>100)) throw new Error('Pane quantities must be whole numbers from 0 to 100.');
@@ -25,7 +26,7 @@ export function calculateCommercialQuote(planIndex:number, scheduleIndex:number,
   const exteriorMonthly = storefrontPlans[planIndex].prices[scheduleIndex];
   const count = quantities.reduce((sum,q)=>sum+q,0);
   const interiorPerVisit = quantities.reduce((sum,q,i)=>sum+q*interiorPanes[i].price,0);
-  const ladderPerVisit = count>0 && ladder ? 20 : 0;
+  const ladderPerVisit = count>0 && ladder ? storefrontLadderFee : 0;
   const interiorTotalPerVisit = interiorPerVisit+ladderPerVisit;
   // Integer cents retain the fixed annual service count without fractional billing cents.
   const recurringInteriorCents = cadence==='every' ? Math.round(interiorTotalPerVisit*100*schedules[scheduleIndex].visits/12) : 0;

@@ -46,7 +46,7 @@ export function prepareStorefrontSignup(value:unknown):StorefrontSignupDetails{
  if(quote.count){
   services.push(selection.quantities.map((quantity,index)=>quantity?interiorPanes[index].name+' interior panes × '+quantity:'').filter(Boolean).join('; '));
   services.push(selection.cadence==='every'?'Interior glass on every cleaning':'Interior glass on the first cleaning only');
-  if(quote.ladderPerVisit)services.push('One $20 ladder fee per selected interior cleaning');
+  if(quote.ladderPerVisit)services.push('One $'+quote.ladderPerVisit+' ladder fee per selected interior cleaning');
  }
  return {
   requestKey:input.requestKey.toLowerCase(),

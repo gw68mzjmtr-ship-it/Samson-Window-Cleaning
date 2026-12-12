@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useRef,useState} from 'react';
 import {ArrowLeft,Check,Minus,Plus,ShieldCheck,X} from 'lucide-react';
-import {calculateCommercialQuote,interiorPanes,schedules,storefrontPlans,type InteriorCadence} from './commercial-pricing';
+import {calculateCommercialQuote,interiorPanes,schedules,storefrontPlans,storefrontLadderFee,type InteriorCadence} from './commercial-pricing';
 import type {StorefrontSelection} from './storefront-model';
 import {useCheckoutApproval} from './checkout/useCheckoutApproval';
 import './storefront-interior-dialog.css';
@@ -67,7 +67,7 @@ export default function StorefrontInteriorDialog({open,selection,busy,error,onCl
      </article>)}</div>
     </section>
     <fieldset className="sidCadence" disabled={waiting||attempted}><legend>How often would you like the inside cleaned?</legend><label className={cadence==='once'?'sidSelected':''}><input type="radio" name="sid-interior-frequency" checked={cadence==='once'} onChange={()=>setCadence('once')}/><span><strong>Just this once</strong>One interior cleaning added to your first service.</span></label><label className={cadence==='every'?'sidSelected':''}><input type="radio" name="sid-interior-frequency" checked={cadence==='every'} onChange={()=>setCadence('every')}/><span><strong>Every visit</strong>Interior cleaning follows your exterior schedule.</span></label></fieldset>
-    <div className="sidLadder"><label><input type="checkbox" checked={ladder} disabled={waiting||attempted||quote.count===0} onChange={event=>setLadder(event.target.checked)}/><span><strong>Add ladder setup · $20 per interior cleaning</strong>One flat fee covers all selected interior panes and ladder setups during that cleaning.</span></label></div>
+    <div className="sidLadder"><label><input type="checkbox" checked={ladder} disabled={waiting||attempted||quote.count===0} onChange={event=>setLadder(event.target.checked)}/><span><strong>Add ladder setup · {money(storefrontLadderFee)} per interior cleaning</strong>One flat fee covers all selected interior panes and ladder setups during that cleaning.</span></label></div>
     <section className="sidReview" aria-labelledby="sid-review-title"><h3 id="sid-review-title">Your updated estimate</h3><dl><div><dt>Exterior service</dt><dd>{money(exterior.monthly)}/mo</dd></div>{quote.count>0&&<><div><dt>Interior glass · {quote.count} {quote.count===1?'pane':'panes'}</dt><dd>{money(quote.interiorPerVisit)}/visit</dd></div>{quote.ladderPerVisit>0&&<div><dt>Ladder setup · all selected windows</dt><dd>{money(quote.ladderPerVisit)}/visit</dd></div>}<div><dt>Interior schedule</dt><dd>{cadence==='once'?'Just this once':'Every visit'}</dd></div>{cadence==='every'&&<div><dt>Interior monthly amount</dt><dd>{money(quote.recurringInterior)}/mo</dd></div>}</>}</dl>
      <div className="sidTotal"><span>Estimated monthly service</span><strong>{money(quote.monthly)}<small>/ month</small></strong></div>{quote.oneTime>0&&<div className="sidOneTime"><span>One-time interior work</span><strong>{money(quote.oneTime)}</strong></div>}{quote.oneTime>0&&<div className="sidFirst"><span>First full-month estimate</span><strong>{money(quote.firstBill)}</strong></div>}<p className="sidFine">Prices before tax. Samson confirms the final scope, initial payment and monthly bill before you sign and pay.{cadence==='every'&&base.scheduleIndex===2?' Weekly interior service is averaged over 52 visits per year.':''}</p>
     </section>
