@@ -19,7 +19,7 @@ storeModule.require=name=>{
 storeModule._compile(ts.transpileModule(fs.readFileSync('app/checkout/enrollment-store.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,'enrollment-store.js');
 const store=storeModule.exports;
 const signupId='a'.repeat(48),otherSignupId='b'.repeat(48);
-const approvedInput={version:model.approvedPlanVersion,signupId,planName:'Approved monthly storefront',serviceSummary:'Exterior glass on the agreed monthly route.',initialServiceCents:8900,initialTaxCents:0,monthlyServiceCents:4900,monthlyTaxCents:0,nextBillingDate:'2099-01-01'};
+const approvedInput={version:model.approvedPlanVersion,signupId,planName:'Approved monthly storefront',serviceSummary:'Exterior glass on the agreed monthly route.',initialServiceCents:8900,monthlyServiceCents:4900,nextBillingDate:'2099-01-01'};
 const signup=id=>({id,customer:{businessName:'Sample Shop',name:'Sample Owner',email:'sample@example.invalid',phone:'2025550100',street:'123 Sample Street',city:'Concord',state:'North Carolina',zip:'28025'}});
 const cloneRows=rows=>new Map([...rows].map(([id,row])=>[id,structuredClone(row)]));
 
@@ -55,11 +55,12 @@ function database(){
    }
    if(statement.startsWith('INSERT INTO samson_plan_enrollments')){
     assert(state.transaction,'Creating an agreement requires a transaction');
+    assert.match(statement,/created_at,agreement_email_status\) VALUES\(\?,\?,\?,\?,\?,\?,'queued'\)$/,'Approval must queue its customer agreement email atomically');
     const [id,signup_id,plan_hash,status,record,created_at]=values;
     assert.equal(locks.get(signup_id),state.number);
     if(failInsert){failInsert=false;throw Error('Fictional insert failure')}
     assert(!active.has(id));assert(![...active.values()].some(row=>row.signup_id===signup_id&&row.status!=='superseded'),'Multiple current agreements');
-    active.set(id,{id,signup_id,plan_hash,status,record:structuredClone(record),created_at});return [];
+    active.set(id,{id,signup_id,plan_hash,status,record:structuredClone(record),created_at,agreement_email_status:'queued'});return [];
    }
    if(statement.startsWith('UPDATE samson_plan_enrollments SET status=')){
     const [status,record,id,hash]=values,row=active.get(id);
@@ -98,11 +99,21 @@ test('owner approval freezes the canonical quote and exact replay returns its or
  const db=database(),result=await store.approvePlan(approvedInput),record=await store.readEnrollment(result.id);
  assert.match(result.id,/^[a-f0-9]{48}$/);assert.equal(result.status,'approved');assert.match(result.link,/#access=fictional/);
  assert.equal(record.signupId,signupId);assert.equal(record.customer.email,'sample@example.invalid');assert.equal(record.planHash,model.normalizeApprovedPlan(approvedInput).hash);
- assert.equal(record.plan.initialTotalCents,8900);assert.equal(record.plan.monthlyTotalCents,4900);assert.equal(record.signed,undefined);
+ assert.equal(record.plan.initialTaxCents,645);assert.equal(record.plan.initialTotalCents,9545);assert.equal(record.plan.monthlyTaxCents,355);assert.equal(record.plan.monthlyTotalCents,5255);assert.equal(record.signed,undefined);
+ assert.equal(db.rows().get(result.id).agreement_email_status,'queued');
  assert.equal(record.paymentAttemptedAt,undefined);assert.equal(record.paymentId,undefined);assert.equal(record.subscriptionId,undefined);
  const before=structuredClone(db.rows().get(result.id));
  assert.deepEqual(await store.approvePlan({...approvedInput}),result);assert.deepEqual(db.rows().get(result.id),before);assert.equal(db.rows().size,1);
  assert.equal(db.locks.size,0);assert(db.connections.filter(connection=>connection.reserved).every(connection=>connection.released));
+});
+
+test('owner approval rejects incorrect manual tax before opening a transaction or queueing an email',async()=>{
+ for(const patch of [{initialTaxCents:0},{monthlyTaxCents:0},{initialTaxCents:646},{monthlyTaxCents:354},{taxRateBasisPoints:0}]){
+  const db=database();await assert.rejects(store.approvePlan({...approvedInput,...patch}),/Tax must match|approved plan summary or totals do not match/);
+  assert.equal(db.rows().size,0);assert.equal(db.events.length,0);assert.equal(db.locks.size,0);
+ }
+ const db=database(),approved=await store.approvePlan({...approvedInput,initialTaxCents:645,monthlyTaxCents:355,taxRateBasisPoints:725});
+ assert.equal(db.rows().get(approved.id).agreement_email_status,'queued');
 });
 
 test('a changed approved or signed quote gets a new identity and requires a new signature',async()=>{

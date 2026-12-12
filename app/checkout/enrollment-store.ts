@@ -41,7 +41,7 @@ export async function approvePlan(input:unknown){
   const record:Enrollment={id,signupId:signup.id,planHash:plan.hash,plan,customer:signup.customer,status:'approved',createdAt:now,approvedAt:now,paymentReference:enrollmentPaymentReference(id)};
   await sql.unsafe('BEGIN');try{
    if(prior)await sql`UPDATE samson_plan_enrollments SET status='superseded',record=jsonb_set(record,'{status}','"superseded"'::jsonb),updated_at=now() WHERE id=${prior.id} AND status IN ('approved','signed')`;
-   await sql`INSERT INTO samson_plan_enrollments(id,signup_id,plan_hash,status,record,created_at) VALUES(${id},${signup.id},${plan.hash},${record.status},${sql.json(record)},${now})`;
+   await sql`INSERT INTO samson_plan_enrollments(id,signup_id,plan_hash,status,record,created_at,agreement_email_status) VALUES(${id},${signup.id},${plan.hash},${record.status},${sql.json(record)},${now},'queued')`;
    await sql.unsafe('COMMIT');
   }catch(error){await sql.unsafe('ROLLBACK');throw error}
   return {id,link:enrollmentLink(id),status:record.status};

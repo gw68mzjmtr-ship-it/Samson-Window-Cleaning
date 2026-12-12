@@ -4,7 +4,7 @@ import {useCallback,useEffect,useRef,useState,type FormEvent} from 'react';
 import {useCheckoutApproval} from '../../checkout/useCheckoutApproval';
 import './enrollment.css';
 
-type EnrollmentPlan={planName:string;serviceSummary:string;initialServiceCents:number;initialTaxCents:number;monthlyServiceCents:number;monthlyTaxCents:number;initialTotalCents:number;monthlyTotalCents:number;nextBillingDate:string;agreementText:string;hash:string};
+type EnrollmentPlan={planName:string;serviceSummary:string;initialServiceCents:number;initialTaxCents:number;monthlyServiceCents:number;monthlyTaxCents:number;initialTotalCents:number;monthlyTotalCents:number;taxRateBasisPoints?:number;nextBillingDate:string;agreementText:string;hash:string};
 type Enrollment={id:string;customer:{name:string;businessName:string};plan:EnrollmentPlan;status:'approved'|'signed'|'processing'|'active'|'setup_review'|'cancelled'|'superseded';square?:{applicationId:string;locationId:string};billingContact?:Record<string,unknown>;signed?:{signerName:string;acceptedAt:string};receiptUrl?:string;notice?:string;error?:string;canRetryPayment?:boolean};
 type Card={attach(target:string):Promise<void>;destroy():Promise<void>;tokenize(details:object):Promise<{status:string;token?:string}>};
 const money=(cents:number)=>(cents/100).toLocaleString('en-US',{style:'currency',currency:'USD'});
@@ -66,6 +66,7 @@ export default function EnrollmentClient({enrollmentId}:{enrollmentId:string}){
  }
  async function refresh(){setBusy(true);setError('');try{await load()}catch(failure){setError(failure instanceof Error?failure.message:'Your current status could not be loaded.')}finally{setBusy(false)}}
  const plan=enrollment?.plan;
+ const taxLabel=plan?.taxRateBasisPoints===725?'sales tax (7.25%)':'tax';
  const paymentReview=!!enrollment&&(['processing','setup_review'].includes(enrollment.status)||(paymentAttempted&&enrollment.status==='signed'));
  return <div className="sfEnroll">
   <header className="sfEnrollHeader"><a className="sfEnrollBrand" href="/">SAMSON WINDOW CLEANING</a><a href="mailto:zach@samsonwindowcleaning.com">Contact Samson</a></header>
@@ -77,7 +78,7 @@ export default function EnrollmentClient({enrollmentId}:{enrollmentId:string}){
     {enrollment.notice&&!paymentReview&&<p role="status">{enrollment.notice}</p>}
     {approvalExpired&&<section className="sfEnrollPanel sfEnrollStatus" role="status"><h2>Your billing date needs an update</h2><p>The first monthly billing date in this agreement has arrived. Contact Samson for an updated agreement and billing date before signing or paying.</p></section>}
     <section className="sfEnrollPanel" aria-labelledby="approved-services"><h2 id="approved-services">{plan.planName}</h2><p className="sfEnrollScope">{plan.serviceSummary}</p>
-     <div className="sfEnrollAmounts"><div className="sfEnrollAmount"><span>Initial payment</span><strong>{money(plan.initialTotalCents)}</strong><small>{money(plan.initialServiceCents)} service + {money(plan.initialTaxCents)} tax</small><small>Due when you choose Pay below.</small></div><div className="sfEnrollAmount"><span>Automatic monthly payment</span><strong>{money(plan.monthlyTotalCents)}</strong><small>{money(plan.monthlyServiceCents)} service + {money(plan.monthlyTaxCents)} tax</small><small>Starts {date(plan.nextBillingDate)}, then the first of each month.</small></div></div>
+     <div className="sfEnrollAmounts"><div className="sfEnrollAmount"><span>Initial payment</span><strong>{money(plan.initialTotalCents)}</strong><small>{money(plan.initialServiceCents)} service + {money(plan.initialTaxCents)} {taxLabel}</small><small>Due when you choose Pay below.</small></div><div className="sfEnrollAmount"><span>Automatic monthly payment</span><strong>{money(plan.monthlyTotalCents)}</strong><small>{money(plan.monthlyServiceCents)} service + {money(plan.monthlyTaxCents)} {taxLabel}</small><small>Starts {date(plan.nextBillingDate)}, then the first of each month.</small></div></div>
      <p className="sfEnrollFine">Samson will arrange your cleaning schedule directly with you. Your agreement covers the exact services and payment amounts shown here.</p>
     </section>
     <section className="sfEnrollPanel" aria-labelledby="approved-agreement"><h2 id="approved-agreement">Service and automatic payment agreement</h2><pre className="sfEnrollAgreement" tabIndex={0}>{plan.agreementText}</pre><button className="sfEnrollSecondary" type="button" onClick={()=>window.print()}>Print or save this agreement</button>

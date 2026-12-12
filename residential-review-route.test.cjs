@@ -1,0 +1,65 @@
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),Module=require('node:module'),ts=require('typescript');
+const originalKey=process.env.SAMSON_CHECKOUT_ACCESS_KEY;
+process.env.SAMSON_CHECKOUT_ACCESS_KEY='fictional-residential-review-purpose-key-'.repeat(3);
+test.after(()=>{if(originalKey===undefined)delete process.env.SAMSON_CHECKOUT_ACCESS_KEY;else process.env.SAMSON_CHECKOUT_ACCESS_KEY=originalKey});
+const origin='https://www.samsonwindowcleaning.com',id='a'.repeat(48),otherId='b'.repeat(48),photoId='c'.repeat(48),otherPhotoId='d'.repeat(48);
+function compile(filename,dependencies){const target=new Module(filename);target.require=name=>{if(Object.hasOwn(dependencies,name))return dependencies[name];throw Error('Unexpected dependency '+name)};target._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,filename+'.js');return target.exports}
+const access=compile('app/checkout/enrollment-access.ts',{'node:crypto':require('node:crypto'),'./security':{checkoutOrigin:()=>origin}});
+const estimate={id,customer:{name:'Fictional Homeowner',email:'homeowner@example.invalid'},details:'Front and rear windows',scope:'exterior',status:'new'};
+const privateBytes=Buffer.from('fictional-private-image-bytes'),otherBytes=Buffer.from('another-estimate-private-image');
+let calls,mutations,guardRejected,dbRejected,missingEstimate;
+function reset(){calls=[];mutations=0;guardRejected=dbRejected=missingEstimate=false}
+reset();
+const sql=async(strings,...values)=>{
+ const statement=strings.join('?').replace(/\s+/g,' ').trim();calls.push({statement,values});
+ if(!statement.startsWith('SELECT ')){mutations++;throw Error('Unexpected mutation')}
+ if(dbRejected)throw Error('private-database-marker');
+ if(statement==='SELECT record,notification_status,notification_sent_at FROM samson_residential_estimates WHERE id=?'){assert.deepEqual(values,[id]);return missingEstimate?[]:[{record:estimate,notification_status:'sent',notification_sent_at:'2026-12-12T05:00:00Z'}]}
+ if(statement==='SELECT id,mime,sort_order FROM samson_residential_photos WHERE estimate_id=? ORDER BY sort_order'){assert.deepEqual(values,[id]);return [{id:photoId,mime:'image/jpeg',sort_order:0}]}
+ if(statement==='SELECT mime,bytes FROM samson_residential_photos WHERE estimate_id=? AND id=?'){
+  assert.equal(values.length,2);const photos=[{estimateId:id,id:photoId,mime:'image/jpeg',bytes:privateBytes},{estimateId:otherId,id:otherPhotoId,mime:'image/png',bytes:otherBytes}];return photos.filter(photo=>photo.estimateId===values[0]&&photo.id===values[1]).map(({mime,bytes})=>({mime,bytes}));
+ }
+ throw Error('Unexpected test database read');
+};
+const route=compile('app/api/checkout/residential-review/route.ts',{
+ '../../../checkout/security':{privateHeaders:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer'},guardCheckout:async req=>{if(guardRejected||req.headers.get('host')!==new URL(origin).host)throw Error('Private guard detail')}},
+ '../../../checkout/enrollment-access':access,
+ '../../../zoho-trial/runtime-store':{sharedDatabase:()=>sql},
+});
+test.afterEach(()=>assert.equal(mutations,0,'A residential review must never mutate data'));
+const tokenFromLink=link=>new URLSearchParams(new URL(link).hash.slice(1)).get('access');
+const residentialToken=(requestId=id,time=Date.now())=>tokenFromLink(access.residentialReviewLink(requestId,time));
+function request(token,extra={}){const params=new URLSearchParams({id:extra.id??id});if(extra.photo)params.set('photo',extra.photo);if(extra.queryAccess)params.set('access',extra.queryAccess);return new Request(origin+'/api/checkout/residential-review?'+params,{headers:{host:extra.host||new URL(origin).host,...(token?{'x-samson-residential-review-access':token}:{}),...extra.headers}})}
+const assertPrivate=response=>{assert.equal(response.headers.get('cache-control'),'no-store');assert.equal(response.headers.get('referrer-policy'),'no-referrer')};
+async function assertRefused(response){assert.equal(response.status,403);assertPrivate(response);const body=await response.json();assert.deepEqual(body,{error:'This private residential estimate review could not be opened. Use the link in your Samson notification email.'});assert(!JSON.stringify(body).includes('private-database-marker'));return body}
+
+test('a residential-review capability returns only the selected private estimate and photo metadata',async()=>{
+ reset();const response=await route.GET(request(residentialToken()));assert.equal(response.status,200);assertPrivate(response);assert.deepEqual(await response.json(),{estimate,photos:[{id:photoId,mime:'image/jpeg',sort_order:0}],notificationStatus:'sent'});assert.equal(calls.length,2);assert(calls.every(call=>call.statement.startsWith('SELECT ')));assert.deepEqual(calls[0].values,[id]);assert.deepEqual(calls[1].values,[id]);
+});
+
+test('a private photo is returned with its validated image MIME and private no-sniff headers',async()=>{
+ reset();const response=await route.GET(request(residentialToken(),{photo:photoId}));assert.equal(response.status,200);assertPrivate(response);assert.equal(response.headers.get('content-type'),'image/jpeg');assert.equal(response.headers.get('x-content-type-options'),'nosniff');assert.equal(response.headers.get('content-disposition'),'inline');assert.deepEqual(Buffer.from(await response.arrayBuffer()),privateBytes);assert.equal(calls.length,2);assert.match(calls[1].statement,/WHERE estimate_id=\? AND id=\?$/);assert.deepEqual(calls[1].values,[id,photoId]);
+});
+
+test('storefront owner-review, customer-enrollment and mail capabilities cannot access residential records',async()=>{
+ for(const token of [tokenFromLink(access.reviewLink(id)),tokenFromLink(access.enrollmentLink(id)),access.agreementEmailAccess(id)]){reset();await assertRefused(await route.GET(request(token)));assert.equal(calls.length,0)}
+});
+
+test('missing, expired, tampered, wrong-ID or query-only capabilities fail before any database read',async()=>{
+ const now=Date.now(),valid=residentialToken(),badLast=valid.slice(0,-1)+(valid.endsWith('A')?'B':'A');
+ for(const token of [null,'bad',residentialToken(otherId),residentialToken(id,now-8*86400000),residentialToken(id,now+2*86400000),badLast]){reset();await assertRefused(await route.GET(request(token)));assert.equal(calls.length,0)}
+ for(const extra of [{id:otherId},{id:'invalid'},{id:''}]){reset();await assertRefused(await route.GET(request(valid,extra)));assert.equal(calls.length,0)}
+ for(const extra of [{queryAccess:valid},{headers:{'x-samson-owner-review-access':valid}},{headers:{'x-samson-agreement-mail-access':valid}}]){reset();await assertRefused(await route.GET(request(null,extra)));assert.equal(calls.length,0)}
+});
+
+test('a photo belonging to another estimate cannot be fetched through an authorized estimate link',async()=>{
+ reset();const response=await route.GET(request(residentialToken(),{photo:otherPhotoId}));await assertRefused(response);assert.equal(calls.length,2);assert.match(calls[1].statement,/WHERE estimate_id=\? AND id=\?$/);assert.deepEqual(calls[1].values,[id,otherPhotoId]);assert(!calls.some(call=>call.values[0]===otherId));
+});
+
+test('invalid photo IDs, absent estimates, host failures and database errors reveal no private image or customer details',async()=>{
+ reset();await assertRefused(await route.GET(request(residentialToken(),{photo:'not-a-photo-id'})));assert.equal(calls.length,1);
+ reset();missingEstimate=true;await assertRefused(await route.GET(request(residentialToken())));assert.equal(calls.length,1);
+ reset();dbRejected=true;await assertRefused(await route.GET(request(residentialToken())));assert.equal(calls.length,1);
+ reset();guardRejected=true;await assertRefused(await route.GET(request(residentialToken())));assert.equal(calls.length,0);
+ reset();await assertRefused(await route.GET(request(residentialToken(),{host:'untrusted.example'})));assert.equal(calls.length,0);
+});

@@ -1,7 +1,7 @@
 import {sharedDatabase} from '../zoho-trial/runtime-store';
 import {prepareResidentialEstimate,type ResidentialEstimate} from '../residential-estimate/estimate-model';
 import {prepareStorefrontSignup,type StorefrontSignup} from '../storefront-signup-model';
-import {reviewLink} from './enrollment-access';
+import {reviewLink,residentialReviewLink} from './enrollment-access';
 
 export type EstimateNotificationStatus='queued'|'sending'|'sent'|'review_required';
 const sources=[
@@ -26,7 +26,8 @@ async function deliver(claim:Claim,kind:Source['kind'],url:string,request:typeof
   if(record.id!==claim.id||!/^[a-f0-9]{48}$/.test(record.id)||typeof record.createdAt!=='string'||record.createdAt.length>40||!Number.isFinite(Date.parse(record.createdAt)))throw Error();
   if(kind==='residential-estimate'){
    const details=prepareResidentialEstimate(record);
-   payload={id:record.id,kind,customer:details.customer,scope:details.scope,details:details.details,createdAt:record.createdAt};
+   const notes=details.details.length>1500?details.details.slice(0,1500)+'\n(Full notes are available in the private estimate review.)':details.details;
+   payload={id:record.id,kind,customer:details.customer,scope:details.scope,details:notes+'\n\nPrivate estimate review and optional house photos: '+residentialReviewLink(record.id),createdAt:record.createdAt};
   }else{
    const details=prepareStorefrontSignup(record),estimate=(record as StorefrontSignup).estimate;
    if(!Array.isArray(estimate?.services)||estimate.services.length>10||estimate.services.some(service=>typeof service!=='string'||service.length>500)||![estimate.monthlyCents,estimate.oneTimeCents].every(amount=>Number.isSafeInteger(amount)&&amount>=0))throw Error();

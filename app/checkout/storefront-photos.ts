@@ -109,8 +109,9 @@ function webpDimensions(bytes:Buffer){
  return {width,height};
 }
 
-export function normalizeStorefrontPhotos(value:unknown):readonly NormalizedStorefrontPhoto[]{
- if(!Array.isArray(value)||value.length>maxStorefrontPhotos)throw Error('Choose up to three JPEG, PNG or WebP photos.');
+export function normalizePrivatePhotos(value:unknown,options:{maxPhotos:3|4;namePrefix:'storefront-photo'|'house-photo'}):readonly NormalizedStorefrontPhoto[]{
+ const {maxPhotos,namePrefix}=options;
+ if(!Array.isArray(value)||value.length>maxPhotos)throw Error('Choose up to '+(maxPhotos===3?'three':'four')+' JPEG, PNG or WebP photos.');
  let total=0;
  return Object.freeze(value.map((entry,sortOrder)=>{
   if(!entry||typeof entry!=='object')throw Error('Choose a valid photo.');
@@ -122,18 +123,22 @@ export function normalizeStorefrontPhotos(value:unknown):readonly NormalizedStor
   const bytes=Buffer.from(photo.base64,'base64');
   if(!bytes.length||bytes.length>maxStorefrontPhotoBytes||bytes.toString('base64')!==photo.base64)throw Error('The photo encoding is invalid or too large.');
   total+=bytes.length;
-  if(total>maxStorefrontPhotoTotalBytes)throw Error('Keep all three photos within 3 MB.');
+  if(total>maxPhotos*maxStorefrontPhotoBytes)throw Error('Keep all photos within '+maxPhotos+' MB.');
   const dimensions=mime==='image/jpeg'?jpegDimensions(bytes):mime==='image/png'?pngDimensions(bytes):webpDimensions(bytes);
   if(dimensions.width<1||dimensions.height<1||dimensions.width>maxDimension||dimensions.height>maxDimension||dimensions.width*dimensions.height>maxPixels)throw Error('Resize the photo to at most 12,000 pixels per side and 40 megapixels.');
-  return Object.freeze({name:photoName(sortOrder,mime),mime,bytes,sha256:createHash('sha256').update(bytes).digest('hex'),...dimensions,sortOrder});
+  return Object.freeze({name:namePrefix+'-'+(sortOrder+1)+'.'+extensions[mime],mime,bytes,sha256:createHash('sha256').update(bytes).digest('hex'),...dimensions,sortOrder});
  }));
 }
 
-export async function boundedSignupJson(req:Request):Promise<unknown>{
+export function normalizeStorefrontPhotos(value:unknown):readonly NormalizedStorefrontPhoto[]{
+ return normalizePrivatePhotos(value,{maxPhotos:maxStorefrontPhotos,namePrefix:'storefront-photo'});
+}
+
+export async function boundedPhotoJson(req:Request,maxBytes:number,kind:'signup'|'estimate'):Promise<unknown>{
  const length=req.headers.get('content-length');
- if(length&&(!/^\d+$/.test(length)||Number(length)>maxSignupJsonBytes))throw Error('The signup request is too large.');
+ if(length&&(!/^\d+$/.test(length)||Number(length)>maxBytes))throw Error('The '+kind+' request is too large.');
  const reader=req.body?.getReader();
- if(!reader)throw Error('The signup request body is missing.');
+ if(!reader)throw Error('The '+kind+' request body is missing.');
  const chunks:Uint8Array[]=[];
  let size=0;
  try{
@@ -141,11 +146,15 @@ export async function boundedSignupJson(req:Request):Promise<unknown>{
    const result=await reader.read();
    if(result.done)break;
    size+=result.value.byteLength;
-   if(size>maxSignupJsonBytes){await reader.cancel();throw Error('The signup request is too large.')}
+   if(size>maxBytes){await reader.cancel();throw Error('The '+kind+' request is too large.')}
    chunks.push(result.value);
   }
  }finally{reader.releaseLock()}
  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+
+export async function boundedSignupJson(req:Request):Promise<unknown>{
+ return boundedPhotoJson(req,maxSignupJsonBytes,'signup');
 }
 
 export async function listStorefrontPhotoMetadata(sql:PhotoSql,signupId:string):Promise<StorefrontPhotoMetadata[]>{

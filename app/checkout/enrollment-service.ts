@@ -1,11 +1,11 @@
-import {normalizeApprovedPlan} from './approved-plan-model';
+import {verifyApprovedPlan} from './approved-plan-model';
 import {readEnrollment,saveEnrollment,withSignupLock,type Enrollment,type EnrollmentSql} from './enrollment-store';
-import {liveEnrollmentSquare,type EnrollmentSquare} from './enrollment-square';
+import {liveEnrollmentSquare,requireFutureEnrollmentStart,type EnrollmentSquare} from './enrollment-square';
 import {sharedDatabase} from '../zoho-trial/runtime-store';
 import {liveSquareConfig} from './square';
 
 export function enrollmentCheckoutReady(){return process.env.SAMSON_APPROVED_PLAN_CHECKOUT==='1'}
-function futurePlan(record:Enrollment){normalizeApprovedPlan(record.plan)}
+function futurePlan(record:Enrollment){verifyApprovedPlan(record.plan,record.planHash);requireFutureEnrollmentStart(record.plan.nextBillingDate)}
 function signedPlan(record:Enrollment){if(!record.signed||record.signed.planHash!==record.planHash||!record.signed.electronicConsent||!record.signed.automaticBillingConsent)throw Error('Sign this approved agreement before payment')}
 function receipt(value:unknown){if(typeof value!=='string')return undefined;try{const url=new URL(value);return url.protocol==='https:'&&['squareup.com','www.squareup.com','square.link','receipts.squareup.com'].includes(url.hostname)&&!url.username&&!url.password?url.href:undefined}catch{return undefined}}
 

@@ -10,7 +10,7 @@ moduleForTest.require=name=>{
  if(name==='../zoho-trial/runtime-store')return {sharedDatabase:()=>{throw Error('Unexpected live database access')}};
  if(name==='../residential-estimate/estimate-model')return estimates;
  if(name==='../storefront-signup-model')return signups;
- if(name==='./enrollment-access')return {reviewLink:id=>'https://review.example/storefront/review#id='+id+'&access=fictional-owner-review-capability'};
+ if(name==='./enrollment-access')return {reviewLink:id=>'https://review.example/storefront/review#id='+id+'&access=fictional-owner-review-capability',residentialReviewLink:id=>'https://review.example/residential-estimate/review#id='+id+'&access=fictional-residential-review-capability'};
  throw Error('Unexpected dependency '+name);
 };
 moduleForTest._compile(ts.transpileModule(fs.readFileSync('app/checkout/estimate-notifications.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,'estimate-notifications.js');
@@ -77,10 +77,16 @@ function database(records=[residential]){
  assert.equal(payloads[1].kind,'storefront-signup');
  assert.equal(payloads[1].ownerReviewUrl,'https://review.example/storefront/review#id='+storefront.id+'&access=fictional-owner-review-capability');
  assert.equal(payloads[0].ownerReviewUrl,undefined);
+ assert(payloads[0].details.startsWith('Two stories'));
+ assert(payloads[0].details.includes('https://review.example/residential-estimate/review#id='+residential.id));
+ assert(payloads[0].details.length<=2000);
  assert.equal(payloads[1].monthlyCents,12345);
  assert.deepEqual(payloads[1].services,storefront.estimate.services);
  assert.equal((await drain(options)).sent,0);
  assert.equal(payloads.length,2);
+ const longNotes=database([{...residential,details:'x'.repeat(2000)}]);let longPayload;
+ assert.equal((await drain({webhookUrl:relay,sql:longNotes.sql,now:longNotes.now,fetch:async(_url,init)=>{longPayload=JSON.parse(init.body);return response(longPayload.id)}})).sent,1);
+ assert(longPayload.details.length<=2000);assert(longPayload.details.includes('Full notes'));assert(longPayload.details.includes('/residential-estimate/review#id='));assert.equal(longNotes.rows[0].record.details.length,2000);
 
  const precision=database();let claimedLease;
  const precisionResult=await drain({webhookUrl:relay,sql:precision.sql,now:precision.now,fetch:async()=>{
