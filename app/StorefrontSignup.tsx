@@ -9,6 +9,7 @@ const money=(amount:number)=>amount.toLocaleString('en-US',{style:'currency',cur
 type StorefrontPhoto={name:string;mime:'image/jpeg';base64:string};
 
 async function preparePhoto(file:File):Promise<StorefrontPhoto>{
+  if(['image/heic','image/heif'].includes(file.type)||/\.(?:heic|heif)$/i.test(file.name))throw Error('HEIC photos are not supported yet. Upload a JPG, PNG or WebP version of your photo.');
   if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>20*1024*1024)throw Error('Choose a JPG, PNG or WebP photo smaller than 20 MB.');
   const bitmap=await createImageBitmap(file);
   try{
@@ -89,10 +90,14 @@ export default function StorefrontSignup({selection,onLockChange}:{selection:Sto
           {({businessName:'Business name',name:'Contact name',email:'Email',phone:'Phone',street:'Service address',city:'City',state:'State',zip:'ZIP code'})[key]}
           <input required maxLength={key==='businessName'?160:200} type={key==='email'?'email':key==='phone'?'tel':'text'} autoComplete={({businessName:'organization',name:'name',email:'email',phone:'tel',street:'street-address',city:'address-level2',state:'address-level1',zip:'postal-code'})[key]} value={customer[key]} onChange={event=>setCustomer({...customer,[key]:event.target.value})}/>
         </label>)}</div>
-        <div className="sfPhotoUpload">
-          <label htmlFor="storefront-photos">Storefront photos <span>(optional, up to three)</span></label>
+        <div className="sfPhotoUpload" role="group" aria-labelledby="storefront-photos-title">
+          <p className="sfPhotoHeading" id="storefront-photos-title">Storefront photos <span>(optional, up to three)</span></p>
           <p id="storefront-photo-help">A clear photo of the whole storefront, plus any side windows, helps us confirm the right plan. Include the top of the glass and the area we’ll work from. Avoid showing people or sensitive information.</p>
-          <input id="storefront-photos" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="storefront-photo-help" disabled={busy||preparingPhotos||photos.length===3} onChange={event=>{void choosePhotos(event.target.files);event.target.value=''}}/>
+          <div className="sfPhotoChoices">
+            <div className="sfPhotoChoice"><label htmlFor="storefront-photos">Upload photos</label><input id="storefront-photos" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="storefront-photo-help" disabled={busy||preparingPhotos||photos.length>=3} onChange={event=>{void choosePhotos(event.target.files);event.target.value=''}}/></div>
+            <div className="sfPhotoChoice"><label htmlFor="storefront-camera">Take a photo</label><input id="storefront-camera" type="file" accept="image/*" capture="environment" aria-describedby="storefront-camera-help" disabled={busy||preparingPhotos||photos.length>=3} onChange={event=>{void choosePhotos(event.target.files);event.target.value=''}}/></div>
+          </div>
+          <p className="sfPhotoFine" id="storefront-camera-help">On supported phones, Take a photo opens the rear camera. You can also upload photos already on your device.</p>
           <p className="sfPhotoFine">JPG, PNG or WebP. Photos are resized before upload and shared privately with Samson for your service review.</p>
           {preparingPhotos&&<p role="status">Preparing your photos…</p>}
           {photoError&&<p role="alert">{photoError}</p>}
