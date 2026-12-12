@@ -3,6 +3,7 @@ import {notFound} from 'next/navigation';
 import {localTrialAllowed} from '../server';
 import {listStorefrontSignups,type StorefrontSignupWithNotification} from '../../checkout/storefront-signups';
 import {listResidentialEstimates,type ResidentialEstimateWithNotification} from '../../checkout/residential-estimates';
+import {reviewLink} from '../../checkout/enrollment-access';
 import '../../booking/walkthrough/walkthrough.css';
 
 export const dynamic='force-dynamic';
@@ -29,6 +30,7 @@ export default async function Page(){
    <ul>{signup.estimate.services.map((service,index)=><li key={index}>{service}</li>)}</ul>
    <p>Estimated monthly service {money(signup.estimate.monthlyCents)} · One-time work {money(signup.estimate.oneTimeCents)} · First full-month estimate {money(signup.estimate.firstEstimateCents)}</p>
    <p>Confirm the first service period and final amount with the customer.</p>
+   <p><a href={reviewLink(signup.id)}>Review storefront photos and approve a customer agreement →</a></p>
    <p>Contact permission received {new Date(signup.createdAt).toLocaleString('en-US',{timeZone:'America/New_York'})} Eastern · {signup.consentText}</p>
    <p>Email to Zach · {({queued:'Queued for delivery',sending:'Sending',sent:'Sent',review_required:'Needs owner review'})[signup.notificationStatus||'queued']} · {signup.notificationAttempts||0} attempts{signup.notificationSentAt?' · '+new Date(signup.notificationSentAt).toLocaleString('en-US',{timeZone:'America/New_York'})+' Eastern':''}</p>
    {signup.notificationLastError&&<p>{signup.notificationLastError}</p>}

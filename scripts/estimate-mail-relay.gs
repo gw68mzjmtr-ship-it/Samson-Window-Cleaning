@@ -51,6 +51,7 @@ function doPost(event) {
       storefront ? request.services.join('\n') : request.details || 'No additional details provided.',
       storefront ? 'Estimated monthly service: $' + (request.monthlyCents / 100).toFixed(2) : '',
       storefront ? 'Selected one-time work: $' + (request.oneTimeCents / 100).toFixed(2) : '',
+      storefront && typeof request.ownerReviewUrl === 'string' && /^https:\/\/www\.samsonwindowcleaning\.com\/storefront\/review#id=[a-f0-9]{48}&access=\d{10}\.[A-Za-z0-9_-]{43}$/.test(request.ownerReviewUrl) ? 'Private owner review and photos: ' + request.ownerReviewUrl : '',
       '',
       'Received: ' + received + ' Eastern',
       'Request reference: ' + id

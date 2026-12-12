@@ -1,6 +1,7 @@
 import {sharedDatabase} from '../zoho-trial/runtime-store';
 import {prepareResidentialEstimate,type ResidentialEstimate} from '../residential-estimate/estimate-model';
 import {prepareStorefrontSignup,type StorefrontSignup} from '../storefront-signup-model';
+import {reviewLink} from './enrollment-access';
 
 export type EstimateNotificationStatus='queued'|'sending'|'sent'|'review_required';
 const sources=[
@@ -29,7 +30,7 @@ async function deliver(claim:Claim,kind:Source['kind'],url:string,request:typeof
   }else{
    const details=prepareStorefrontSignup(record),estimate=(record as StorefrontSignup).estimate;
    if(!Array.isArray(estimate?.services)||estimate.services.length>10||estimate.services.some(service=>typeof service!=='string'||service.length>500)||![estimate.monthlyCents,estimate.oneTimeCents].every(amount=>Number.isSafeInteger(amount)&&amount>=0))throw Error();
-   payload={id:record.id,kind,customer:details.customer,services:estimate.services,monthlyCents:estimate.monthlyCents,oneTimeCents:estimate.oneTimeCents,createdAt:record.createdAt};
+   payload={id:record.id,kind,customer:details.customer,services:estimate.services,monthlyCents:estimate.monthlyCents,oneTimeCents:estimate.oneTimeCents,createdAt:record.createdAt,ownerReviewUrl:reviewLink(record.id)};
   }
  }catch{return {status:'review_required',error:'The saved request details require review.'}}
  try{
@@ -81,7 +82,7 @@ async function drainSource(source:Source,url:string,sql:ReturnType<typeof shared
        notification_sent_at=${status==='sent'?new Date(now()).toISOString():null},
        notification_last_error=${result.error??null},notification_lease_at=NULL
    WHERE id=${claim.id} AND notification_status='sending'
-     AND notification_attempts=${claim.attempts} AND notification_lease_at=${claim.lease}
+     AND notification_attempts=${claim.attempts} AND notification_lease_at::text=${claim.lease}
    RETURNING id
   `;
   if(saved.length){if(status==='sent')summary.sent++;else if(status==='queued')summary.retry++;else summary.reviewRequired++}

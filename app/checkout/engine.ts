@@ -59,7 +59,9 @@ export async function processLivePaymentEvents(){
  const sql=sharedDatabase(),events=await sql`SELECT event_id,payment_id FROM samson_square_events WHERE phase='queued' ORDER BY received_at LIMIT 25`;
  for(const event of events){
   try{
-   const payment=await readLivePayment(event.payment_id);if(!payment.reference_id?.startsWith('SLIVE-')){await sql`UPDATE samson_square_events SET phase='verified' WHERE event_id=${event.event_id}`;continue}
+   const payment=await readLivePayment(event.payment_id);
+   if(payment.reference_id?.startsWith('ENROLL-')){if(payment.status==='COMPLETED'){const {recoverEnrollmentPayment}=await import('./enrollment-service');await recoverEnrollmentPayment(payment);await sql`UPDATE samson_square_events SET phase='verified' WHERE event_id=${event.event_id}`}else if(['FAILED','CANCELED'].includes(payment.status))await sql`UPDATE samson_square_events SET phase='verified' WHERE event_id=${event.event_id}`;continue}
+   if(!payment.reference_id?.startsWith('SLIVE-')){await sql`UPDATE samson_square_events SET phase='verified' WHERE event_id=${event.event_id}`;continue}
    const matches=await sql`SELECT booking_id FROM samson_live_payment_state WHERE record->>'reference'=${payment.reference_id}`;
    if(matches.length!==1){await sql`UPDATE samson_square_events SET phase='review_required' WHERE event_id=${event.event_id}`;continue}
    if(payment.status==='COMPLETED'){await livePaymentService().synchronize(matches[0].booking_id,payment.id);await sql`UPDATE samson_square_events SET phase='verified' WHERE event_id=${event.event_id}`}

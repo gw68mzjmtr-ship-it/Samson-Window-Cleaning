@@ -10,6 +10,7 @@ moduleForTest.require=name=>{
  if(name==='../zoho-trial/runtime-store')return {sharedDatabase:()=>{throw Error('Unexpected live database access')}};
  if(name==='../residential-estimate/estimate-model')return estimates;
  if(name==='../storefront-signup-model')return signups;
+ if(name==='./enrollment-access')return {reviewLink:id=>'https://review.example/storefront/review#id='+id+'&access=fictional-owner-review-capability'};
  throw Error('Unexpected dependency '+name);
 };
 moduleForTest._compile(ts.transpileModule(fs.readFileSync('app/checkout/estimate-notifications.ts','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,'estimate-notifications.js');
@@ -20,9 +21,10 @@ const customer={name:'Sample Owner',email:'sample@example.invalid',phone:'202555
 const residential={...estimates.prepareResidentialEstimate({requestKey:'45fce2b4-9639-4478-8917-532fcabcb3fe',website:'',customer,scope:'exterior',details:'Two stories',contactConsent:true}),id:'a'.repeat(48),createdAt,status:'new',fingerprint:'a'.repeat(64)};
 const storefront={...signups.prepareStorefrontSignup({requestKey:'22fce2b4-9639-4478-8917-532fcabcb3fe',website:'',customer:{...customer,businessName:'Sample Shop'},selection:{kind:'storefront',planIndex:0,scheduleIndex:0,quantities:[0,0,0,0,0],cadence:'once',ladder:false,billingMode:'storefront-monthly',subscriptionConsent:false},contactConsent:true}),id:'b'.repeat(48),createdAt,status:'new',fingerprint:'b'.repeat(64)};
 const response=(id,status='sent',url='https://script.googleusercontent.com/macros/echo')=>({ok:true,url,json:async()=>({id,status})});
+const postgresLease=(timestamp,microseconds=123)=>new Date(timestamp).toISOString().replace('T',' ').replace(/(\.\d{3})Z$/,(_match,milliseconds)=>milliseconds+String(microseconds).padStart(3,'0')+'+00');
 
 function database(records=[residential]){
- let clock=Date.parse(createdAt),failFinish=false;
+ let clock=Date.parse(createdAt),failFinish=false,leaseSequence=0;
  const rows=records.map(record=>({table:record.id===storefront.id?'samson_storefront_signups':'samson_residential_estimates',record:structuredClone(record),status:'queued',attempts:0,nextAt:clock,lease:null,lastError:null,sentAt:null}));
  const due=row=>row.status==='queued'&&row.nextAt<=clock||row.status==='sending'&&Date.parse(row.lease)<=clock-120000;
  const sql=(strings,...values)=>{
@@ -38,14 +40,16 @@ function database(records=[residential]){
   }
   if(statement.startsWith('WITH due AS')){
    assert.match(statement,/FOR UPDATE SKIP LOCKED LIMIT 5/);
+   assert.match(statement,/notification_lease_at::text AS lease$/);
    return own.filter(row=>row.attempts<10&&due(row)).slice(0,5).map(row=>{
-    row.status='sending';row.attempts++;row.lease=new Date(clock).toISOString();
+    row.status='sending';row.attempts++;row.lease=postgresLease(clock,++leaseSequence);
     return {id:row.record.id,record:structuredClone(row.record),attempts:row.attempts,lease:row.lease};
    });
   }
-  assert.match(statement,/notification_attempts=\? AND notification_lease_at=\?/);
+  assert.match(statement,/notification_attempts=\? AND notification_lease_at::text=\?/);
   if(failFinish){failFinish=false;throw Error('Fictional interrupted result save')}
   const [status,nextAt,sentAt,error,id,attempts,lease]=bound;
+  assert.match(lease,/\.\d{6}\+00$/,'The full PostgreSQL lease text must remain the completion token');
   const row=own.find(row=>row.record.id===id&&row.status==='sending'&&row.attempts===attempts&&row.lease===lease);
   if(!row)return [];
   Object.assign(row,{status,nextAt:Date.parse(nextAt),sentAt,lastError:error,lease:null});
@@ -71,10 +75,35 @@ function database(records=[residential]){
  assert.deepEqual(Object.keys(payloads[0]).sort(),['createdAt','customer','details','id','kind','scope']);
  assert.equal(payloads[0].kind,'residential-estimate');
  assert.equal(payloads[1].kind,'storefront-signup');
+ assert.equal(payloads[1].ownerReviewUrl,'https://review.example/storefront/review#id='+storefront.id+'&access=fictional-owner-review-capability');
+ assert.equal(payloads[0].ownerReviewUrl,undefined);
  assert.equal(payloads[1].monthlyCents,12345);
  assert.deepEqual(payloads[1].services,storefront.estimate.services);
  assert.equal((await drain(options)).sent,0);
  assert.equal(payloads.length,2);
+
+ const precision=database();let claimedLease;
+ const precisionResult=await drain({webhookUrl:relay,sql:precision.sql,now:precision.now,fetch:async()=>{
+  claimedLease=precision.rows[0].lease;
+  assert.match(claimedLease,/\.000001\+00$/);
+  assert.notEqual(claimedLease,postgresLease(precision.now(),0));
+  assert.equal(Date.parse(claimedLease),Date.parse(postgresLease(precision.now(),0)),'A JavaScript Date loses the distinguishing microsecond');
+  return response(residential.id);
+ }});
+ assert.equal(precisionResult.sent,1);
+ assert.equal(precision.rows[0].status,'sent');assert.equal(precision.rows[0].attempts,1);
+ assert.equal(precision.rows[0].lease,null);
+
+ const replacedLease=database();let originalLease,replacementLease;
+ const lateResult=await drain({webhookUrl:relay,sql:replacedLease.sql,now:replacedLease.now,fetch:async()=>{
+  originalLease=replacedLease.rows[0].lease;
+  replacementLease=postgresLease(replacedLease.now(),2);
+  assert.notEqual(originalLease,replacementLease);assert.equal(Date.parse(originalLease),Date.parse(replacementLease));
+  replacedLease.rows[0].lease=replacementLease;
+  return response(residential.id);
+ }});
+ assert.equal(lateResult.sent,0,'A response for an older microsecond lease must not update the newer claim');
+ assert.equal(replacedLease.rows[0].status,'sending');assert.equal(replacedLease.rows[0].lease,replacementLease);
 
  const retry=database(),ids=[];
  let calls=0;
@@ -95,14 +124,14 @@ function database(records=[residential]){
  await Promise.all([drain(concurrentOptions),drain(concurrentOptions)]);
  assert.equal(sends,1);
 
- const stale=database();Object.assign(stale.rows[0],{status:'sending',attempts:1,lease:new Date(stale.now()-120001).toISOString()});
+ const stale=database();Object.assign(stale.rows[0],{status:'sending',attempts:1,lease:postgresLease(stale.now()-120001,456)});
  await drain({webhookUrl:relay,sql:stale.sql,now:stale.now,fetch:async()=>response(residential.id)});
  assert.equal(stale.rows[0].attempts,2);assert.equal(stale.rows[0].status,'sent');
 
  const exhausted=database();exhausted.rows[0].attempts=9;
  await drain({webhookUrl:relay,sql:exhausted.sql,now:exhausted.now,fetch:async()=>response(residential.id,'retry')});
  assert.equal(exhausted.rows[0].attempts,10);assert.equal(exhausted.rows[0].status,'review_required');
- const crashed=database();Object.assign(crashed.rows[0],{status:'sending',attempts:10,lease:new Date(crashed.now()-120001).toISOString()});
+ const crashed=database();Object.assign(crashed.rows[0],{status:'sending',attempts:10,lease:postgresLease(crashed.now()-120001,789)});
  await drain({webhookUrl:relay,sql:crashed.sql,now:crashed.now,fetch:async()=>{throw Error('Unexpected eleventh send')}});
  assert.equal(crashed.rows[0].status,'review_required');assert.equal(crashed.rows[0].attempts,10);
 
@@ -120,5 +149,5 @@ function database(records=[residential]){
  assert.equal(interrupted.rows[0].status,'sending');
  interrupted.advance(120001);await drain(interruptedOptions);
  assert.equal(repeated,2);assert.equal(interrupted.rows[0].status,'sent');
- console.log('PASS: owner-only bounded payloads for both request types, stored signup prices, configured relay URL checks, atomic claims, concurrent drains, retry delays, stale leases, ten-attempt limit and interrupted-result recovery. No network or live database access.');
+ console.log('PASS: owner-only bounded payloads, stored signup prices, atomic concurrent claims, exact PostgreSQL microsecond lease text, stale-response rejection, retry delays, ten-attempt limit and interrupted-result recovery. No network or live database access.');
 })().catch(error=>{console.error(error);process.exitCode=1});

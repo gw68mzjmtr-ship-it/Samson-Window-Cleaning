@@ -1,19 +1,20 @@
-import {guardCheckout,checkoutJson,privateHeaders} from '../../../checkout/security';
+import {guardCheckout,privateHeaders} from '../../../checkout/security';
 import {limitCheckout} from '../../../checkout/engine';
 import {createStorefrontSignup} from '../../../checkout/storefront-signups';
 import {prepareStorefrontSignup} from '../../../storefront-signup-model';
+import {boundedSignupJson,normalizeStorefrontPhotos} from '../../../checkout/storefront-photos';
 
 export const runtime='nodejs';
 export async function POST(req:Request){
  try{
   await guardCheckout(req,true);
   await limitCheckout(req,'create');
-  const details=prepareStorefrontSignup(await checkoutJson(req));
+  const input=await boundedSignupJson(req),details=prepareStorefrontSignup(input),photos=normalizeStorefrontPhotos((input as {photos?:unknown}).photos??[]);
   const zips=(process.env.SAMSON_SERVICE_ZIPS||'').split(',').map(value=>value.trim());
   if(!['NC','North Carolina'].includes(details.customer.state)||!zips.includes(details.customer.zip.slice(0,5)))throw Error('The service address needs review.');
-  const signup=await createStorefrontSignup(details);
+  const signup=await createStorefrontSignup(details,photos);
   return Response.json({id:signup.id},{headers:privateHeaders});
  }catch{
-  return Response.json({error:'Your signup could not be saved. Review your contact details and service address, then try again. Contact Samson if the problem continues.'},{status:409,headers:privateHeaders});
+  return Response.json({error:'Your signup could not be saved. Review your contact details, service address and photos, then try again. Contact Samson if the problem continues.'},{status:409,headers:privateHeaders});
  }
 }

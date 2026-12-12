@@ -28,7 +28,7 @@ export default function CommercialPlans(){
       <h2 id="sf-booking-guide-title">Get started in three simple steps</h2>
       <ol>
         <li><strong>Choose your cleaning</strong><span>Select your storefront size and cleaning frequency.</span></li>
-        <li><strong>Sign up</strong><span>Enter your business and contact details.</span></li><li><strong>We arrange your cleaning</strong><span>Samson will contact you to confirm the details and schedule your visits.</span></li>
+        <li><strong>Send your details</strong><span>Enter your business and contact information. Add storefront photos if you have them.</span></li><li><strong>Confirm, sign and pay</strong><span>Samson confirms your plan and price. Sign your agreement, pay through Square and set up automatic monthly billing. We arrange your cleaning directly with you.</span></li>
       </ol>
     </section>
     <div className="cpSelectionBar"><div><span className="cpStep">01</span><h3>Choose your exterior subscription</h3></div><fieldset className="cpFrequency"><legend className="cpSrOnly">Exterior cleaning frequency</legend>{schedules.map((s,i)=><label key={s.id} className={schedule===i?'active':''}><input type="radio" name="exterior-frequency" checked={schedule===i} onChange={()=>{setSchedule(i)}}/>{s.label}</label>)}</fieldset></div>

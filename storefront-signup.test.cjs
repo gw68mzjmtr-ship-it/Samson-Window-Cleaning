@@ -18,6 +18,7 @@ function withDependencies(file,dependencies){
 const model=load('app/storefront-signup-model.ts');
 const pricing=load('app/commercial-pricing.ts');
 const security=load('app/checkout/security.ts');
+const photoModule=load('app/checkout/storefront-photos.ts');
 const input={
  requestKey:'7cecb966-9929-4b1c-8adb-6a482c657b14',
  website:'',
@@ -59,10 +60,26 @@ for(const change of [
 
 (async()=>{
  const rows=new Map();
+ const photoRows=[];
  let inserts=0;
+ let inTransaction=false,failPhotoInsert=0;
  const sql=async(strings,...values)=>{
   const statement=strings.join('?').replace(/\s+/g,' ').trim();
   if(statement.startsWith('SELECT record,notification_status')&&statement.includes('FROM samson_storefront_signups'))return [...rows.values()].map(record=>({record}));
+  if(statement.startsWith('SELECT id FROM samson_storefront_signups')){
+   assert(inTransaction);assert.match(statement,/FOR UPDATE$/);
+   const record=[...rows.values()].find(value=>value.id===values[0]);
+   return record?[{id:record.id}]:[];
+  }
+  if(statement.startsWith('SELECT id,sort_order,mime,octet_length(bytes)'))return photoRows.filter(photo=>photo.signup_id===values[0]).map(photo=>({...photo,size_bytes:photo.bytes.length}));
+  if(statement.startsWith('INSERT INTO samson_storefront_photos')){
+   assert(inTransaction);
+   if(failPhotoInsert&&--failPhotoInsert===0)throw Error('Fictional photo storage failure');
+   const [id,signup_id,sort_order,mime,bytes,sha256]=values;
+   assert(!photoRows.some(photo=>photo.signup_id===signup_id&&photo.sort_order===sort_order));
+   photoRows.push({id,signup_id,sort_order,mime,bytes:Buffer.from(bytes),sha256,created_at:'2026-12-11T14:00:00Z'});
+   return [];
+  }
   assert.match(statement,/^INSERT INTO samson_storefront_signups\(/);
   assert.match(statement,/ON CONFLICT\(request_key\) DO UPDATE SET request_key=EXCLUDED.request_key WHERE samson_storefront_signups.fingerprint=EXCLUDED.fingerprint RETURNING record$/);
   const [id,requestKey,fingerprint,record,createdAt]=values;
@@ -76,9 +93,21 @@ for(const change of [
   return [{record}];
  };
  sql.json=value=>structuredClone(value);
+ sql.begin=async action=>{
+  assert(!inTransaction);
+  const previousRows=new Map([...rows].map(([key,value])=>[key,structuredClone(value)]));
+  const previousPhotos=photoRows.map(photo=>({...photo,bytes:Buffer.from(photo.bytes)})),previousInserts=inserts;
+  inTransaction=true;
+  try{return await action(sql)}catch(error){
+   rows.clear();for(const [key,value] of previousRows)rows.set(key,value);
+   photoRows.splice(0,photoRows.length,...previousPhotos);inserts=previousInserts;
+   throw error;
+  }finally{inTransaction=false}
+ };
  const store=withDependencies('app/checkout/storefront-signups.ts',{
   '../zoho-trial/runtime-store':{sharedDatabase:()=>sql},
   '../storefront-signup-model':model,
+  './storefront-photos':photoModule,
  });
  const networkFetch=global.fetch;
  global.fetch=async()=>{throw Error('Unexpected network request')};
@@ -104,6 +133,7 @@ for(const change of [
    '../../../checkout/engine':{limitCheckout:async(_request,operation)=>{assert.equal(operation,'create');rateChecks++}},
    '../../../checkout/storefront-signups':store,
    '../../../storefront-signup-model':model,
+   '../../../checkout/storefront-photos':photoModule,
   });
   const request=(body,origin='https://signup.example')=>new Request('https://signup.example/api/checkout/signup',{method:'POST',headers:{host:'signup.example',origin,'Content-Type':'application/json'},body:typeof body==='string'?body:JSON.stringify(body)});
   const successful=await route.POST(request(input));
@@ -118,7 +148,7 @@ for(const change of [
    {...input,customer:{...input.customer,zip:'99999'}},
    {...input,customer:{...input.customer,state:'SC'}},
    {...input,selection:{...input.selection,planIndex:1}},
-   'x'.repeat(16385),
+   'x'.repeat(photoModule.maxSignupJsonBytes+1),
   ])assert.equal((await route.POST(request(body))).status,409);
   const beforeWrongOrigin=rateChecks;
   assert.equal((await route.POST(request(input,'https://elsewhere.example'))).status,409);
@@ -129,11 +159,35 @@ for(const change of [
    '../../../checkout/engine':{limitCheckout:async()=>{}},
    '../../../checkout/storefront-signups':{createStorefrontSignup:async()=>{throw Error('Database unavailable')}},
    '../../../storefront-signup-model':model,
+   '../../../checkout/storefront-photos':photoModule,
   });
   const failure=await unavailable.POST(request(input));
   assert.equal(failure.status,409);
   assert.equal((await failure.json()).id,undefined);
-  console.log('PASS: storefront signup prices, contact-only consent, exact retries, changed-detail rejection, origin/body/service-area validation, persistence-failure handling and dedicated-table-only writes. No provider requests or payments.');
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
+  const jpeg=Buffer.from([255,216,255,192,0,11,8,0,1,0,1,1,1,17,0,255,218,0,8,1,1,0,0,63,0,1,2,3,255,217]);
+  const withPhotos={...input,requestKey:'20e2780c-5cb7-42fb-bba2-e7d35e975253',photos:[{name:'shop.png',mime:'image/png',base64:png.toString('base64')},{name:'inside.jpeg',mime:'image/jpeg',base64:jpeg.toString('base64')}]};
+  const savedPhotos=await route.POST(request(withPhotos));
+  assert.equal(savedPhotos.status,200);
+  const photoSignupId=(await savedPhotos.json()).id,photoIds=photoRows.map(photo=>photo.id);
+  assert.equal(inserts,2);assert.equal(photoRows.length,2);
+  assert(photoRows.every(photo=>photo.signup_id===photoSignupId));
+  assert.deepEqual(await (await route.POST(request(withPhotos))).json(),{id:photoSignupId});
+  assert.deepEqual(photoRows.map(photo=>photo.id),photoIds);
+  assert.equal(inserts,2);
+  assert.equal((await route.POST(request({...withPhotos,photos:withPhotos.photos.slice().reverse()}))).status,409);
+  assert.equal((await route.POST(request({...withPhotos,photos:[]}))).status,409);
+  assert.equal((await route.POST(request({...input,photos:withPhotos.photos}))).status,409);
+  assert.equal(photoRows.length,2);assert.equal(inserts,2);
+  const interrupted={...withPhotos,requestKey:'39e2780c-5cb7-42fb-bba2-e7d35e975253'};
+  failPhotoInsert=2;
+  assert.equal((await route.POST(request(interrupted))).status,409);
+  assert.equal(rows.has(interrupted.requestKey),false);
+  assert.equal(photoRows.length,2);assert.equal(inserts,2);
+  const afterRetry=await route.POST(request(interrupted));
+  assert.equal(afterRetry.status,200);
+  assert.equal(photoRows.length,4);assert.equal(inserts,3);
+  console.log('PASS: storefront signup prices, contact consent, exact retries, ordered photo fingerprints, atomic signup/photo storage with rollback, origin/body/service-area validation and dedicated-table-only writes. No provider requests or payments.');
  }finally{
   global.fetch=networkFetch;
   for(const [name,value] of Object.entries({SAMSON_LIVE_CHECKOUT_MODE:previousEnv.mode,SAMSON_PUBLIC_CHECKOUT_READY:previousEnv.ready,SAMSON_CHECKOUT_ORIGIN:previousEnv.origin,SAMSON_SERVICE_ZIPS:previousEnv.zips})){
