@@ -10,6 +10,7 @@ function doPost(event) {
     id = request.id;
     if (typeof id !== 'string' || !/^[a-f0-9]{48}$/.test(id)) throw new Error('Invalid reference');
     if (request.kind === 'approved-plan') return sendApprovedAgreement(request);
+    if (request.kind === 'commercial-assessment') return sendCommercialAssessment(request);
     var customer = request.customer;
     var keys = ['name', 'email', 'phone', 'street', 'city', 'state', 'zip'];
     keys.forEach(function(key) {
@@ -76,6 +77,61 @@ function doPost(event) {
 
 function relayResult(id, status) {
   return ContentService.createTextOutput(JSON.stringify({id: id, status: status})).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Commercial assessment submissions can notify only Samson's fixed owner address.
+function sendCommercialAssessment(request) {
+  var id = request.id;
+  var lock = LockService.getScriptLock();
+  var properties = PropertiesService.getScriptProperties();
+  var key = 'request-' + id;
+  var claimed = false;
+  try {
+    if (typeof id !== 'string' || !/^[a-f0-9]{48}$/.test(id)) throw new Error('Invalid reference');
+    var customer = request.customer;
+    ['name', 'email', 'phone'].forEach(function(field) {
+      if (!customer || typeof customer[field] !== 'string' || !customer[field].trim() || customer[field].length > 200) throw new Error('Invalid contact');
+    });
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email) || /[\r\n]/.test(customer.email)) throw new Error('Invalid email');
+    var assessment = request.assessment;
+    var limits = {organization:160, address:500, type:100, buildings:300, scope:200, frequency:100, timing:300, role:300, media:1000, details:2000};
+    Object.keys(limits).forEach(function(field) {
+      if (!assessment || typeof assessment[field] !== 'string' || assessment[field].length > limits[field]) throw new Error('Invalid assessment');
+    });
+    ['organization', 'address', 'type', 'scope'].forEach(function(field) {if (!assessment[field].trim()) throw new Error('Incomplete assessment');});
+    if (typeof request.createdAt !== 'string' || !isFinite(Date.parse(request.createdAt))) throw new Error('Invalid date');
+    var reviewMatch = typeof request.ownerReviewUrl === 'string' && /^https:\/\/www\.samsonwindowcleaning\.com\/commercial-assessment\/review#id=([a-f0-9]{48})&access=\d{10}\.[A-Za-z0-9_-]{43}$/.exec(request.ownerReviewUrl);
+    if (!reviewMatch || reviewMatch[1] !== id) throw new Error('Invalid private review');
+    if (!lock.tryLock(5000)) return relayResult(id, 'retry');
+    var prior = properties.getProperty(key);
+    if (prior === 'sent') return relayResult(id, 'sent');
+    if (prior) return relayResult(id, 'review_required');
+    if (MailApp.getRemainingDailyQuota() < 1) return relayResult(id, 'retry');
+    properties.setProperty(key, 'sending');
+    claimed = true;
+    var lines = [
+      'A new commercial / HOA assessment request was submitted on the Samson website.', '',
+      'Please follow up within 24 hours.', '',
+      'Name: ' + customer.name, 'Email: ' + customer.email, 'Phone: ' + customer.phone,
+      'Business or HOA: ' + assessment.organization, 'Property: ' + assessment.address,
+      'Property type: ' + assessment.type, 'Buildings and stories: ' + (assessment.buildings || 'Not provided'),
+      'Requested cleaning: ' + assessment.scope, 'Frequency: ' + (assessment.frequency || 'Not sure yet'),
+      'Preferred timing: ' + (assessment.timing || 'Not provided'), 'Approving contact: ' + (assessment.role || 'Not provided'), '',
+      'Photo or video links: ' + (assessment.media || 'None provided'), '',
+      'Project details:', assessment.details || 'No additional details provided.', '',
+      'Private owner review and optional property photos: ' + request.ownerReviewUrl, '',
+      'Received: ' + Utilities.formatDate(new Date(request.createdAt), 'America/New_York', 'MMM d, yyyy h:mm a') + ' Eastern',
+      'Request reference: ' + id
+    ];
+    MailApp.sendEmail({to:'zach@samsonwindowcleaning.com', replyTo:customer.email, name:'Samson Website', subject:'New commercial / HOA assessment — ' + customer.name.replace(/[\r\n]/g, ' '), body:lines.join('\n')});
+    properties.setProperty(key, 'sent');
+    return relayResult(id, 'sent');
+  } catch (error) {
+    if (claimed) properties.setProperty(key, 'review_required');
+    return relayResult(id, claimed ? 'review_required' : 'retry');
+  } finally {
+    if (lock.hasLock()) lock.releaseLock();
+  }
 }
 
 // Customer destinations and content come only from an authenticated read of

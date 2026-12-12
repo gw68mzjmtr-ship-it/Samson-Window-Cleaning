@@ -12,6 +12,10 @@ Agreement email uses the existing Google relay. A server-generated capability wi
 
 Residential free estimates separately support four optional house photos, including direct phone capture. The form asks for front, back, left and right sides where applicable. These remain one-time estimate requests with no subscription or payment enrollment. Their owner notification includes a private residential review link, with full property notes and photos. This link works with the existing owner-only notification relay.
 
+Commercial and HOA assessment requests also support four optional photos through Upload photos or Take a photo. The separate photo/video-link field remains available. Requests save contact details, project scope and private images together, notify the owner by email, and thank the customer with a 24-hour follow-up message. Their distinct private review links cannot open residential or storefront records. They do not create invoices, payments, subscriptions or appointments.
+
+On December 12, 2026, the updated Google relay and external-request permission were verified with one clearly labeled non-binding agreement email addressed only to the owner. The authenticated callback returned the saved agreement, rejected missing and superseded access, and the delivery completed in one attempt with its lease cleared. Replaying the same relay request returned the existing sent result; Gmail contained one message. No agreement was signed and no payment was taken.
+
 Customers review the frozen scope, exact initial and monthly charges, first billing date and cancellation/withdrawal wording, then type their signature and explicitly authorize electronic signing and automatic card billing. The exact agreement, version, hash, signed name and server timestamp are retained. This is Samson's website agreement based on the draft wording, not a signed Square Contract. Dain's existing Square draft is separate.
 
 Changing a quote before payment supersedes its prior agreement link and requires a fresh signature. Once payment is attempted, price edits are blocked and require owner review of the actual Square result.

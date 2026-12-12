@@ -1,15 +1,17 @@
 import {sharedDatabase} from '../zoho-trial/runtime-store';
 import {prepareResidentialEstimate,type ResidentialEstimate} from '../residential-estimate/estimate-model';
 import {prepareStorefrontSignup,type StorefrontSignup} from '../storefront-signup-model';
-import {reviewLink,residentialReviewLink} from './enrollment-access';
+import {prepareCommercialAssessment,type CommercialAssessment} from '../commercial-assessment/assessment-model';
+import {reviewLink,residentialReviewLink,commercialReviewLink} from './enrollment-access';
 
 export type EstimateNotificationStatus='queued'|'sending'|'sent'|'review_required';
 const sources=[
  {kind:'residential-estimate',table:'samson_residential_estimates'},
  {kind:'storefront-signup',table:'samson_storefront_signups'},
+ {kind:'commercial-assessment',table:'samson_commercial_assessments'},
 ] as const;
 type Source=typeof sources[number];
-type Claim={id:string;record:ResidentialEstimate|StorefrontSignup;attempts:number;lease:string};
+type Claim={id:string;record:ResidentialEstimate|StorefrontSignup|CommercialAssessment;attempts:number;lease:string};
 type RelayResult={status:'sent'|'retry'|'review_required';error?:string};
 type DrainOptions={webhookUrl?:string;sql?:ReturnType<typeof sharedDatabase>;fetch?:typeof fetch;now?:()=>number};
 
@@ -28,10 +30,14 @@ async function deliver(claim:Claim,kind:Source['kind'],url:string,request:typeof
    const details=prepareResidentialEstimate(record);
    const notes=details.details.length>1500?details.details.slice(0,1500)+'\n(Full notes are available in the private estimate review.)':details.details;
    payload={id:record.id,kind,customer:details.customer,scope:details.scope,details:notes+'\n\nPrivate estimate review and optional house photos: '+residentialReviewLink(record.id),createdAt:record.createdAt};
-  }else{
+  }else if(kind==='storefront-signup'){
    const details=prepareStorefrontSignup(record),estimate=(record as StorefrontSignup).estimate;
    if(!Array.isArray(estimate?.services)||estimate.services.length>10||estimate.services.some(service=>typeof service!=='string'||service.length>500)||![estimate.monthlyCents,estimate.oneTimeCents].every(amount=>Number.isSafeInteger(amount)&&amount>=0))throw Error();
    payload={id:record.id,kind,customer:details.customer,services:estimate.services,monthlyCents:estimate.monthlyCents,oneTimeCents:estimate.oneTimeCents,createdAt:record.createdAt,ownerReviewUrl:reviewLink(record.id)};
+  }else{
+   const details=prepareCommercialAssessment(record),{name,email,phone,organization,address,type,buildings,scope,frequency,timing,role,media}=details;
+   const notes=details.details.length>1500?details.details.slice(0,1500)+'\n(Full notes are available in the private assessment review.)':details.details;
+   payload={id:record.id,kind,customer:{name,email,phone},assessment:{organization,address,type,buildings,scope,frequency,timing,role,media,details:notes},createdAt:record.createdAt,ownerReviewUrl:commercialReviewLink(record.id)};
   }
  }catch{return {status:'review_required',error:'The saved request details require review.'}}
  try{

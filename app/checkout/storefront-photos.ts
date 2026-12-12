@@ -109,7 +109,7 @@ function webpDimensions(bytes:Buffer){
  return {width,height};
 }
 
-export function normalizePrivatePhotos(value:unknown,options:{maxPhotos:3|4;namePrefix:'storefront-photo'|'house-photo'}):readonly NormalizedStorefrontPhoto[]{
+export function normalizePrivatePhotos(value:unknown,options:{maxPhotos:3|4;namePrefix:'storefront-photo'|'house-photo'|'commercial-photo'}):readonly NormalizedStorefrontPhoto[]{
  const {maxPhotos,namePrefix}=options;
  if(!Array.isArray(value)||value.length>maxPhotos)throw Error('Choose up to '+(maxPhotos===3?'three':'four')+' JPEG, PNG or WebP photos.');
  let total=0;
@@ -134,7 +134,7 @@ export function normalizeStorefrontPhotos(value:unknown):readonly NormalizedStor
  return normalizePrivatePhotos(value,{maxPhotos:maxStorefrontPhotos,namePrefix:'storefront-photo'});
 }
 
-export async function boundedPhotoJson(req:Request,maxBytes:number,kind:'signup'|'estimate'):Promise<unknown>{
+export async function boundedPhotoJson(req:Request,maxBytes:number,kind:'signup'|'estimate'|'assessment'):Promise<unknown>{
  const length=req.headers.get('content-length');
  if(length&&(!/^\d+$/.test(length)||Number(length)>maxBytes))throw Error('The '+kind+' request is too large.');
  const reader=req.body?.getReader();
