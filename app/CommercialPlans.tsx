@@ -8,6 +8,7 @@ import './residential/residential.css';
 import './booking/walkthrough/walkthrough.css';
 import './storefront-flow.css';
 import StorefrontSignup from './StorefrontSignup';
+import StorefrontInteriorPriceGuide from './StorefrontInteriorPriceGuide';
 const money=(value:number)=>value.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:Number.isInteger(value)?0:2});
 
 export default function CommercialPlans(){
@@ -38,6 +39,7 @@ export default function CommercialPlans(){
     </div>
    </article>)}</div>
    <p className="cpScopeNote">Starting prices before tax for accessible, ground-floor glass in maintenance condition. A standard panel is one separately framed piece up to approximately 3 × 7 ft. Oversize glass, heavy buildup, specialty access or more than 24 panels? <a href="/commercial-assessment">Request a custom quote <ArrowRight size={13}/></a></p>
+   <StorefrontInteriorPriceGuide/>
   </fieldset>
   <StorefrontSignup selection={{kind:'storefront',planIndex:plan,scheduleIndex:schedule,quantities:[0,0,0,0,0],cadence:'once',ladder:false,billingMode:'storefront-monthly',subscriptionConsent:false}} onLockChange={setLocked}/>
   <div className="cpBottomLine"><ShieldCheck size={19}/><p>A clean first impression, on repeat.<span>Samson confirms your scope and price before you sign an agreement and pay. We arrange your cleaning directly with you.</span></p></div>
