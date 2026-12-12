@@ -6,7 +6,7 @@ import {useCheckoutApproval} from './checkout/useCheckoutApproval';
 
 const money=(amount:number)=>amount.toLocaleString('en-US',{style:'currency',currency:'USD'});
 
-export default function StorefrontSignup({selection,onSaved}:{selection:StorefrontSelection;onSaved:()=>void}){
+export default function StorefrontSignup({selection,onLockChange}:{selection:StorefrontSelection;onLockChange:(locked:boolean)=>void}){
   const [customer,setCustomer]=useState({businessName:'',name:'',email:'',phone:'',street:'',city:'',state:'North Carolina',zip:''});
   const [website,setWebsite]=useState('');
   const [busy,setBusy]=useState(false);
@@ -22,14 +22,16 @@ export default function StorefrontSignup({selection,onSaved}:{selection:Storefro
     const body=JSON.stringify({customer,selection,contactConsent,website});
     if(attempt.current?.body!==body)attempt.current={body,key:crypto.randomUUID()};
     setBusy(true);
+    onLockChange(true);
     setError('');
     try{
       const response=await fetch('/api/checkout/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...JSON.parse(body),requestKey:attempt.current.key})});
       const result=await response.json();
       if(!response.ok||!result.id)throw Error(result.error||'Your signup could not be confirmed. Please try again or contact Samson.');
       setSaved(true);
-      onSaved();
+
     }catch(failure){
+      onLockChange(false);
       setError(failure instanceof Error?failure.message:'Your signup could not be confirmed. Please try again or contact Samson.');
     }finally{
       setBusy(false);
