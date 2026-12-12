@@ -1,0 +1,29 @@
+.cpFlowPage .cpPageHeader{background:#050607}
+.cpFlowPage .cpPageHeader img{object-fit:cover;object-position:center}
+.commercialPlans .cpSizeHeading{display:flex;align-items:center;gap:12px;margin-top:30px}
+.commercialPlans .cpSizeHeading h3{margin:0;font:700 28px/1.1 'Barlow Condensed',sans-serif}
+.commercialPlans>.sfSignup{max-width:960px;margin:38px auto 0;border:1px solid #343b42;border-radius:14px;background:linear-gradient(145deg,#151b20,#0e1317);padding:32px;box-shadow:0 20px 55px #0002}
+.commercialPlans>.sfSignup>h2{margin:0 0 12px;font:800 clamp(30px,3.4vw,42px)/1.05 'Barlow Condensed',Impact,sans-serif}
+.commercialPlans>.sfSignup>p{color:#b9c3cd;max-width:750px;line-height:1.7}
+.commercialPlans>.sfSignup form{max-width:none}
+.commercialPlans .sfSignup .sfCustomerFields{margin-top:26px}
+.commercialPlans .sfSignup .sfCustomerFields label{font-size:13px;font-weight:600;color:#e4e9ee}
+.commercialPlans .sfSignup .sfCustomerFields input{background:#0d141a;border-color:#45515b;border-radius:7px;min-height:48px;padding:13px 12px;font-size:16px;font-weight:400}
+.commercialPlans .sfSignup .sfCustomerFields input:focus-visible{outline:3px solid #f6c552;outline-offset:3px}
+.commercialPlans .sfSignup .sfPhotoUpload{margin-top:27px;background:#10171c}
+.commercialPlans .sfSignup .sfSignupSummary{border-color:#45515b;border-top:3px solid #ee2434;background:linear-gradient(135deg,#1b232b,#141b21);margin:30px 0 0;padding:25px;border-radius:10px}
+.commercialPlans .sfSignupSummaryHeader{display:flex;justify-content:space-between;align-items:center;gap:22px;padding-bottom:20px;border-bottom:1px solid #3b4650}
+.commercialPlans .sfSignupSummaryHeader h3{font:800 32px/1.1 'Barlow Condensed',sans-serif;margin:0 0 10px}
+.commercialPlans .sfSignupSummaryHeader p{margin:5px 0;color:#c0cbd5;font-size:13px;line-height:1.6}
+.commercialPlans .sfSignupSummaryAmount{display:grid;gap:5px;text-align:right;flex-shrink:0}
+.commercialPlans .sfSignupSummaryAmount strong{font:800 46px/1 'Barlow Condensed',sans-serif;color:#fff;letter-spacing:-.5px}
+.commercialPlans .sfSignupSummaryAmount span{color:#b7c4cf;font-size:12px}
+.commercialPlans .sfSignupSummaryFine{font-size:12px;line-height:1.7;color:#afbdc9;margin:17px 0}
+.commercialPlans .sfSignupAction{display:flex;align-items:center;gap:14px;margin-top:20px}
+.commercialPlans .sfSignupAction>input{width:24px;height:24px;min-width:24px;min-height:24px;accent-color:#ef2436;margin:0}
+.commercialPlans .sfSignupAction>.bwPrimary{flex:1;min-width:0;display:flex;justify-content:center;align-items:center;gap:10px;border:1px solid #ef2436;border-radius:6px;background:#ef2436;color:white;min-height:52px;padding:16px;font-size:15px;font-weight:700}
+.commercialPlans .sfSignupAction>.bwPrimary:disabled{opacity:.45;cursor:default}
+.commercialPlans .sfSignupConsentText{display:block;cursor:pointer;font-size:12px;line-height:1.7;color:#bec9d3;margin-top:13px}
+.commercialPlans .sfSignup .sfBillingReview[role="status"]{margin-bottom:0}
+@media(max-width:700px){.commercialPlans>.sfSignup{padding:25px 20px}.commercialPlans .cpSizeHeading h3{font-size:27px}.commercialPlans .sfSignupSummary{padding:21px 17px}.commercialPlans .sfSignupSummaryHeader{align-items:flex-start;gap:14px}.commercialPlans .sfSignupSummaryHeader h3{font-size:29px}.commercialPlans .sfSignupSummaryAmount strong{font-size:40px}}
+@media(max-width:430px){.commercialPlans>.sfSignup{padding:23px 15px;border-radius:10px}.commercialPlans .sfSignup .sfSignupSummary{padding:20px 13px}.commercialPlans .sfSignupSummaryHeader{gap:10px}.commercialPlans .sfSignupSummaryAmount strong{font-size:37px}.commercialPlans .sfSignupAction{gap:11px}.commercialPlans .sfSignupAction>.bwPrimary{font-size:14px;padding-inline:10px}.cpFlowPage .cpPageHeader{gap:12px}.cpFlowPage .cpPageHeader nav{max-width:150px}}

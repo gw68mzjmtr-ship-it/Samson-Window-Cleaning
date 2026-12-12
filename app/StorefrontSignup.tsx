@@ -1,12 +1,14 @@
 'use client';
 import {useRef,useState,type FormEvent} from 'react';
-import {calculateCommercialQuote} from './commercial-pricing';
+import {calculateCommercialQuote,storefrontPlans,schedules} from './commercial-pricing';
 import type {StorefrontSelection} from './storefront-model';
 import {useCheckoutApproval} from './checkout/useCheckoutApproval';
+import StorefrontInteriorDialog from './StorefrontInteriorDialog';
+import {StorefrontSignupFlow,storefrontExteriorSelection,type StorefrontSignupPhoto} from './storefront-signup-flow';
 import './storefront/enroll/enrollment.css';
 
 const money=(amount:number)=>amount.toLocaleString('en-US',{style:'currency',currency:'USD'});
-type StorefrontPhoto={name:string;mime:'image/jpeg';base64:string};
+type StorefrontPhoto=StorefrontSignupPhoto;
 
 async function preparePhoto(file:File):Promise<StorefrontPhoto>{
   if(['image/heic','image/heif'].includes(file.type)||/\.(?:heic|heif)$/i.test(file.name))throw Error('HEIC photos are not supported yet. Upload a JPG, PNG or WebP version of your photo.');
@@ -43,52 +45,75 @@ export default function StorefrontSignup({selection,onLockChange}:{selection:Sto
   const [photos,setPhotos]=useState<StorefrontPhoto[]>([]);
   const [preparingPhotos,setPreparingPhotos]=useState(false);
   const [photoError,setPhotoError]=useState('');
-  const attempt=useRef<{body:string;key:string}|null>(null);
-  const quote=calculateCommercialQuote(selection.planIndex,selection.scheduleIndex,selection.quantities,selection.cadence,selection.ladder);
-  const [contactConsent,setContactConsent]=useCheckoutApproval(JSON.stringify(selection));
+  const [modalSelection,setModalSelection]=useState<StorefrontSelection|null>(null);
+  const flow=useRef<StorefrontSignupFlow|null>(null);
+  const signupButton=useRef<HTMLButtonElement|null>(null),returnFocus=useRef<HTMLElement|null>(null),savedNotice=useRef<HTMLDivElement|null>(null);
+  if(!flow.current)flow.current=new StorefrontSignupFlow();
+  const sending=useRef(false),photoPreparation=useRef(false),modalOpen=useRef(false),savedResult=useRef(false);
+  const exteriorSelection=storefrontExteriorSelection(selection);
+  const quote=calculateCommercialQuote(exteriorSelection.planIndex,exteriorSelection.scheduleIndex,exteriorSelection.quantities,exteriorSelection.cadence,exteriorSelection.ladder);
+  const [contactConsent,setContactConsent]=useCheckoutApproval(JSON.stringify({selection:exteriorSelection,customer,website,photos}));
 
-  async function submit(event:FormEvent<HTMLFormElement>){
+  function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
-    if(busy||saved||preparingPhotos||!contactConsent)return;
-    const body=JSON.stringify({customer,selection,contactConsent,website,photos});
-    if(attempt.current?.body!==body)attempt.current={body,key:crypto.randomUUID()};
+    if(sending.current||savedResult.current||photoPreparation.current||modalOpen.current||!contactConsent||!event.currentTarget.reportValidity())return;
+    const trigger=(event.nativeEvent as SubmitEvent).submitter;
+    returnFocus.current=trigger instanceof HTMLElement?trigger:signupButton.current;
+    try{
+      const frozen=flow.current!.open({customer,selection:exteriorSelection,contactConsent,website,photos});
+      modalOpen.current=true;setModalSelection(frozen);setError('');onLockChange(true);
+    }catch(failure){setError(failure instanceof Error?failure.message:'Review your details before finishing signup.')}
+  }
+
+  function closeModal(){
+    if(sending.current||savedResult.current||!flow.current!.close())return;
+    modalOpen.current=false;setModalSelection(null);setError('');onLockChange(false);
+    requestAnimationFrame(()=>{if(!modalOpen.current&&!savedResult.current&&returnFocus.current?.isConnected)returnFocus.current.focus()});
+  }
+
+  async function finishSignup(selected:StorefrontSelection){
+    if(sending.current||savedResult.current||!modalOpen.current||!contactConsent)return;
+    sending.current=true;
     setBusy(true);
     onLockChange(true);
     setError('');
     try{
-      const response=await fetch('/api/checkout/signup',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...JSON.parse(body),requestKey:attempt.current.key})});
-      const result=await response.json();
-      if(!response.ok||!result.id)throw Error(result.error||'Your signup could not be confirmed. Please try again or contact Samson.');
-      setSaved(true);
-
+      await flow.current!.submit(selected,async body=>{
+        const response=await fetch('/api/checkout/signup',{method:'POST',headers:{'Content-Type':'application/json'},body});
+        const result=await response.json();
+        if(!response.ok||!result.id)throw Error(result.error||'Your signup could not be confirmed. Please try again or contact Samson.');
+        return result.id;
+      });
+      savedResult.current=true;modalOpen.current=false;setSaved(true);setModalSelection(null);
+      requestAnimationFrame(()=>savedNotice.current?.focus());
     }catch(failure){
-      onLockChange(false);
       setError(failure instanceof Error?failure.message:'Your signup could not be confirmed. Please try again or contact Samson.');
     }finally{
+      sending.current=false;
       setBusy(false);
     }
   }
 
   async function choosePhotos(files:FileList|null){
-    if(!files?.length)return;
+    if(!files?.length||photoPreparation.current||sending.current||modalOpen.current||savedResult.current)return;
     const selected=Array.from(files);
     if(selected.length+photos.length>3){setPhotoError('You can send up to three photos. Remove a photo before adding another.');return}
-    setPreparingPhotos(true);setPhotoError('');
+    photoPreparation.current=true;setPreparingPhotos(true);setPhotoError('');setContactConsent(false);
     try{const prepared:StorefrontPhoto[]=[];for(const file of selected)prepared.push(await preparePhoto(file));setPhotos(current=>[...current,...prepared]);setContactConsent(false)}
     catch(failure){setPhotoError(failure instanceof Error?failure.message:'Your photos could not be prepared. Try again.')}
-    finally{setPreparingPhotos(false)}
+    finally{photoPreparation.current=false;setPreparingPhotos(false)}
   }
 
   return <section className="rhLiveCheckout sfSignup" id="storefront-signup" aria-labelledby="storefront-signup-title">
     <h2 id="storefront-signup-title">Sign up for your selected services</h2>
     <p>Send your contact details and storefront photos. Samson will review your selected plan and confirm your price before you sign the agreement and pay through Square.</p>
-    {saved?<div className="sfBillingReview" role="status"><h3>Thank you. Your plan is awaiting review.</h3><p>Samson will be in touch within 24 hours to confirm your services and price. Once approved, you’ll receive your personalized agreement and secure Square payment link to set up automatic monthly billing.</p></div>:<form onSubmit={submit}>
-      <fieldset className="sfPlanFields" disabled={busy}>
+    {saved?<div className="sfBillingReview" role="status" tabIndex={-1} ref={savedNotice}><h3>Thank you. Your plan is awaiting review.</h3><p>Samson will be in touch within 24 hours to confirm your services and price. Once approved, you’ll receive your personalized agreement and secure Square payment link to set up automatic monthly billing.</p></div>:<form onSubmit={submit}>
+      <fieldset className="sfPlanFields" disabled={busy||modalSelection!==null}>
         <legend className="cpSrOnly">Business and contact details</legend>
-        <label aria-hidden="true" style={{position:'absolute',left:-10000}}>Leave blank<input tabIndex={-1} autoComplete="off" value={website} onChange={event=>setWebsite(event.target.value)}/></label>
+        <label aria-hidden="true" style={{position:'absolute',left:-10000}}>Leave blank<input tabIndex={-1} autoComplete="off" value={website} onChange={event=>{setWebsite(event.target.value);setContactConsent(false)}}/></label>
         <div className="sfCustomerFields">{(Object.keys(customer) as (keyof typeof customer)[]).map(key=><label key={key}>
           {({businessName:'Business name',name:'Contact name',email:'Email',phone:'Phone',street:'Service address',city:'City',state:'State',zip:'ZIP code'})[key]}
-          <input required maxLength={key==='businessName'?160:200} type={key==='email'?'email':key==='phone'?'tel':'text'} autoComplete={({businessName:'organization',name:'name',email:'email',phone:'tel',street:'street-address',city:'address-level2',state:'address-level1',zip:'postal-code'})[key]} value={customer[key]} onChange={event=>setCustomer({...customer,[key]:event.target.value})}/>
+          <input required maxLength={key==='businessName'?160:200} type={key==='email'?'email':key==='phone'?'tel':'text'} autoComplete={({businessName:'organization',name:'name',email:'email',phone:'tel',street:'street-address',city:'address-level2',state:'address-level1',zip:'postal-code'})[key]} value={customer[key]} onChange={event=>{setCustomer({...customer,[key]:event.target.value});setContactConsent(false)}}/>
         </label>)}</div>
         <div className="sfPhotoUpload" role="group" aria-labelledby="storefront-photos-title">
           <p className="sfPhotoHeading" id="storefront-photos-title">Storefront photos <span>(optional, up to three)</span></p>
@@ -103,12 +128,16 @@ export default function StorefrontSignup({selection,onLockChange}:{selection:Sto
           {photoError&&<p role="alert">{photoError}</p>}
           {photos.length>0&&<ul className="sfPhotoList">{photos.map((photo,index)=><li key={index}><img src={'data:'+photo.mime+';base64,'+photo.base64} alt={'Storefront photo '+(index+1)}/><span>{photo.name}</span><button type="button" disabled={busy||preparingPhotos} onClick={()=>{setPhotos(current=>current.filter((_,photoIndex)=>photoIndex!==index));setContactConsent(false)}} aria-label={'Remove storefront photo '+(index+1)}>Remove</button></li>)}</ul>}
         </div>
-        <div className="sfBillingReview"><h3>Your selected plan</h3><p>Estimated monthly service <strong>{money(quote.monthly)}</strong></p>{quote.oneTime>0&&<p>Selected one-time work <strong>{money(quote.oneTime)}</strong></p>}<p>Samson will confirm the plan, first payment, taxes and monthly billing amount. You’ll review and authorize those exact amounts before payment.</p></div>
-        <label className="sfConsent"><input type="checkbox" checked={contactConsent} onChange={event=>setContactConsent(event.target.checked)}/><span>Samson may contact me to confirm the selected services, pricing and scheduling.</span></label>
-        <button className="bwPrimary" type="submit" disabled={!contactConsent||busy||preparingPhotos}>{busy?'Submitting your request…':'Request plan approval'}</button>
+        <section className="sfBillingReview sfSignupSummary" aria-labelledby="sf-signup-plan-title">
+          <div className="sfSignupSummaryHeader"><div><p className="cpEyebrow">YOUR PLAN</p><h3 id="sf-signup-plan-title">{storefrontPlans[selection.planIndex].name} exterior</h3><p>{storefrontPlans[selection.planIndex].panels} · {schedules[selection.scheduleIndex].label}</p></div><p className="sfSignupSummaryAmount"><strong>{money(quote.exteriorMonthly)}</strong><span>/ month</span></p></div>
+          <p className="sfSignupSummaryFine">Estimated exterior service before tax. Samson confirms your price before you sign an agreement or pay.</p>
+          <div className="sfSignupAction"><input id="sf-signup-contact-consent" type="checkbox" checked={contactConsent} aria-describedby="sf-signup-consent-caption" onChange={event=>setContactConsent(event.target.checked)}/><button ref={signupButton} className="bwPrimary" type="submit" disabled={!contactConsent||busy||preparingPhotos}>Sign up for this plan</button></div>
+          <label className="sfSignupConsentText" id="sf-signup-consent-caption" htmlFor="sf-signup-contact-consent">Samson may contact me to confirm the selected services, pricing and scheduling.</label>
+        </section>
       </fieldset>
       {error&&<p role="alert">{error}</p>}
       <p className="cpSummaryFine">Questions? <a href="mailto:zach@samsonwindowcleaning.com">Contact Samson</a>.</p>
     </form>}
+    <StorefrontInteriorDialog open={modalSelection!==null} selection={modalSelection||exteriorSelection} busy={busy} error={error} onClose={closeModal} onSubmit={finishSignup}/>
   </section>;
 }

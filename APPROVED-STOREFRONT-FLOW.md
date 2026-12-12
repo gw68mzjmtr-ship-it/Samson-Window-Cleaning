@@ -2,6 +2,8 @@
 
 Customers choose their proposed size plan and frequency, enter contact/service-address details, and may upload up to three photos. Photos are optional, compressed in the browser, validated on the server and stored privately with the request. Owner notification email contains a private review link; photos are not email attachments. AI scanning is not enabled.
 
+The storefront page presents frequency and business size first, then the contact form and optional photos. The selected exterior plan and monthly estimate appear at the bottom beside the contact-permission checkbox and red **Sign up for this plan** button. That button opens the branded optional interior-cleaning dialog; it does not submit a signup. Customers can finish with exterior-only cleaning or choose interior panes, cadence and optional ladder access. Added interior work requires a fresh review of the updated estimate. Only the final choice submits the frozen customer details and services, with one stable request key across an uncertain response. Closing the dialog leaves the form available for edits.
+
 ## Owner approval
 
 Open the review link received at zach@samsonwindowcleaning.com. Confirm the actual scope, first service amount, monthly service amount, and the future first-of-month billing date. New approvals automatically calculate the owner's approved 7.25% sales tax on both service amounts, rounded to cents. Any partial initial period is an agreed initial amount; there is no automatic proration assumption. Previously signed agreement amounts are preserved.
