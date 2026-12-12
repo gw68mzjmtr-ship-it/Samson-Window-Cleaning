@@ -1,2 +1,2 @@
-import {redirect} from 'next/navigation';
-export default function BookingPage(){redirect('/residential')}
+import {permanentRedirect} from 'next/navigation';
+export default function Page(){permanentRedirect('/storefront-pricing')}

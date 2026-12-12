@@ -1,9 +1,4 @@
-import {notFound} from 'next/navigation';
-import ResidentialBuilder from '../residential/ResidentialBuilder';
-import {approvedResidentialTerms} from './service-terms';
-import '../residential/residential.css';
-import '../pricing-overview.css';
-import '../booking/walkthrough/walkthrough.css';
-export const dynamic='force-dynamic';
-export const metadata={title:'Book your window cleaning | Samson',robots:{index:false,follow:false}};
-export default function Page(){if(!['owner-test','public'].includes(process.env.SAMSON_LIVE_CHECKOUT_MODE||''))notFound();return <main className="residentialPage"><p className="poEyebrow">SAMSON PROFESSIONAL WINDOW CLEANING</p><h1>Book your<br/><span>window cleaning.</span></h1>{process.env.SAMSON_LIVE_CHECKOUT_MODE==='owner-test'&&<p role="note">Owner preview. Public bookings remain closed while launch checks are completed.</p>}<ResidentialBuilder checkoutMode termsVersion={approvedResidentialTerms()||''}/></main>}
+import Link from 'next/link';
+import ExistingBookings from './ExistingBookings';
+export const metadata={title:'Existing booking | Samson',robots:{index:false,follow:false}};
+export default function Page(){return <main style={{maxWidth:850,margin:'auto',padding:'48px 24px',lineHeight:1.7}}><Link href="/">Samson home</Link><h1>Existing booking</h1><ExistingBookings/><p><Link href="/storefront-pricing">Choose storefront services and sign up</Link></p><p><Link href="/service-terms">Earlier residential service terms</Link> · <Link href="/storefront-terms">Storefront subscription terms</Link></p></main>}
