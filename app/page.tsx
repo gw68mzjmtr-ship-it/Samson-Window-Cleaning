@@ -203,8 +203,10 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
     <h2 id="book-service-heading">Book Your Service</h2>
     <p>Choose the type of property you’d like us to clean.</p>
   </div>
-  <div className="mockBookingOptions"><a className="mockBookingOption" href="/residential-estimate"><h3>Residential Cleaning <ArrowRight size={19} aria-hidden="true"/></h3><p>Request a free estimate for a one-time home cleaning.</p></a>
-    <a className="mockBookingOption" href="/storefront-pricing"><h3>Storefront Subscriptions <ArrowRight size={19} aria-hidden="true"/></h3><p>Choose your services and sign up. We’ll contact you to arrange cleaning.</p></a><a className="mockBookingOption" href="/commercial-assessment"><h3>Commercial &amp; HOA Common Areas <ArrowRight size={19} aria-hidden="true"/></h3><p>Request an assessment for a larger property or shared facilities.</p></a>
+  <div className="mockBookingOptions">
+    <a className="mockBookingOption" href="/residential-estimate"><h3><span>Residential Cleaning</span><ArrowRight size={19} aria-hidden="true"/></h3><p>Request a free estimate for a one-time home cleaning.</p></a>
+    <a className="mockBookingOption" href="/storefront-pricing"><h3><span>Storefront Subscriptions</span><ArrowRight size={19} aria-hidden="true"/></h3><p>Choose your services and sign up. We’ll contact you to arrange cleaning.</p></a>
+    <a className="mockBookingOption" href="/commercial-assessment"><h3><span>Commercial &amp; HOA</span><ArrowRight size={19} aria-hidden="true"/></h3><p>Request an assessment for a commercial property or HOA.</p></a>
   </div>
 </section>
 </main><footer className="mockFooter"><div className="mockFooterBrand"><img src="/samson-approved-logo.png" alt="Samson Professional Window Cleaning"/></div><div><a href="https://www.instagram.com/samsoncleans/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.youtube.com/@samsoncleans" target="_blank" rel="noopener noreferrer">YouTube</a><a href={'mailto:'+email}>Contact</a><a href="/checkout">Existing booking</a><a href="/storefront-terms">Existing subscription terms</a><a href="/privacy">Privacy</a></div></footer>
