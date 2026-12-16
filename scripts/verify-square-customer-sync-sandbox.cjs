@@ -26,13 +26,19 @@ let phase='safety-check';const requests=[];
  m._compile(ts.transpileModule(fs.readFileSync(filename,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,filename);
  const directory=new m.exports.SquareCustomerDirectory({...config,merchantId:location.merchant_id,sandbox:true},transport);
  phase='capabilities';await directory.confirmCapabilities();
- const source=createHash('sha256').update('samson-directory-sandbox-only-v1').digest('hex').slice(0,48);
- const contact={name:'Samson Directory Sandbox Test',businessName:'SAMSON DIRECTORY SANDBOX TEST',email:'samson-directory-test@example.invalid',phone:'7045550189',street:'SANDBOX ONLY - DO NOT SCHEDULE',city:'Charlotte',state:'NC',zip:'28202'};
+ const source=createHash('sha256').update('samson-directory-sandbox-only-v2').digest('hex').slice(0,48);
+ const contact={name:'Samson Directory Sandbox Test',businessName:'SAMSON DIRECTORY SANDBOX TEST',email:'samson-directory-test-v2@example.com',phone:'7045550190',street:'SANDBOX ONLY - DO NOT SCHEDULE',city:'Charlotte',state:'NC',zip:'28202'};
  phase='resolve-contact';const first=await directory.resolveCustomer(source,contact);
  phase='selected-services-note';await directory.appendSignupNote(first.customerId,source,contact,'Starter monthly exterior; initial estimate $39 and $39/month before tax. Fictional request only.');
- phase='replay-same-source';const repeated=await directory.resolveCustomer(source,contact);await directory.appendSignupNote(first.customerId,source,contact,'Starter monthly exterior; initial estimate $39 and $39/month before tax. Fictional request only.');
- phase='replay-new-source';const other=await directory.resolveCustomer('f'.repeat(48),contact);
- if(first.customerId!==repeated.customerId||first.customerId!==other.customerId||other.created)throw Error();
+ // The worker persists this ID before notes and reuses it on immediate replay.
+ // Search indexing can lag creation; lookup-only retry must never create a duplicate.
+ phase='replay-saved-mapping';const repeated=await directory.verifyCustomer(first.customerId,contact);await directory.appendSignupNote(first.customerId,source,contact,'Starter monthly exterior; initial estimate $39 and $39/month before tax. Fictional request only.');
+ phase='replay-new-source';let other;
+ for(let attempt=0;attempt<12;attempt++){
+  try{other=await directory.resolveCustomer('f'.repeat(48),contact,{allowCreate:false});break}
+  catch(error){if(error.reason!=='customer_missing'||attempt===11)throw error;await new Promise(resolve=>setTimeout(resolve,5000))}
+ }
+ if(first.customerId!==repeated.id||first.customerId!==other?.customerId||other.created)throw Error();
  phase='authoritative-read';const verified=await directory.verifyCustomer(first.customerId,contact);
  const markers=String(verified.note||'').match(/\[Samson website signup /g)||[];
  if(markers.length!==1||!String(verified.note||'').includes('Starter monthly exterior'))throw Error();
