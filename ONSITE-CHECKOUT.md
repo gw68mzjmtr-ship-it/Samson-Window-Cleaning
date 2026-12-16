@@ -35,3 +35,20 @@ No live charge, card save, customer email, invoice or subscription is a software
 ## Validation
 
 The focused suites cover prior emailed approvals, exact consent and pricing, customer identity mapping, card recovery, one-shot Reader issuance, callbacks, owner recovery, atomic payment ownership, account/readiness checks, middleware and future monthly billing. Provider and database test doubles make no live calls. Run the relevant `*.test.cjs` files with `node --test`, followed by `node node_modules/next/dist/bin/next build`.
+
+## Subscription wording versions
+
+New approvals use `storefront-approved-plan-2026-12-16-v3`, with the general
+month-to-month, service/access, selected-interior, payment and cancellation
+wording from the saved owner-approved Dain review. Each new approval uses its
+own agreed scope, service location, amounts and billing date. It does not copy
+Dain's personal details, glass exclusions, past payment or visit date.
+
+The owner review, customer signing page and fictional preview use the same
+current wording. The preview remains nonbinding local screen state. Historical
+v1 and taxed v2 approvals keep their original exact text and hashes; they are
+readable but cannot be submitted as new approvals. Existing signatures and
+payment reservations are not migrated or replaced by this wording release.
+
+The wording follows the implemented future first-of-month billing date. It
+does not claim that the software verifies a completed cleaning before billing.
