@@ -107,7 +107,7 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
   <div className="mockHeroPhotoShade" aria-hidden="true"/>
   <div className="mockHeroContent">
     <p className="mockEyebrow white">Residential &amp; Commercial Window Cleaning</p>
-    <h1>Clean Windows.<br/><em>A Clearer View.</em></h1>
+    <h1>Clean Windows.<br/><em>On Subscription.</em></h1>
     <p>Professional window cleaning for homes and businesses in Charlotte, Concord and Lake Norman. Request a free estimate for one-time residential cleaning, or choose a regular storefront subscription. We’ll confirm the details and arrange your service directly.</p>
     <div className="mockTrust">
       <span><ShieldCheck/>15 Years<br/>In Business</span>
