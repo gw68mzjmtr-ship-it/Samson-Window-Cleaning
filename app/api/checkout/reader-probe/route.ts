@@ -2,13 +2,14 @@ import {guardCheckout,checkoutOrigin,checkoutJson,privateHeaders} from '../../..
 import {limitCheckout} from '../../../checkout/engine';
 import {readerProbeEnabled} from '../../../checkout/reader-probe-provider';
 import {getReaderProbeStatus,issueReaderProbe,recoverReaderProbe} from '../../../checkout/reader-probe-service';
+import {checkoutRequestUrl} from '../../../checkout/request-origin';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const headers={...privateHeaders,'X-Robots-Tag':'noindex, nofollow'};
 const probeId=(value:unknown)=>typeof value==='string'&&/^[a-f0-9]{48}$/.test(value);
 const orderId=(value:unknown)=>typeof value==='string'&&/^[-A-Za-z0-9_:]{1,192}$/.test(value);
-function canonical(req:Request,method:string){const url=new URL(req.url);if(req.method!==method||url.origin!==checkoutOrigin()||url.pathname!=='/api/checkout/reader-probe'||url.search||url.hash)throw Error()}
+function canonical(req:Request,method:string){if(req.method!==method)throw Error();const url=checkoutRequestUrl(req,checkoutOrigin(),'/api/checkout/reader-probe');if(url.search||url.hash)throw Error()}
 function text(value:unknown,max:number){if(typeof value!=='string'||value.length>max||/[\u0000-\u001f\u007f]/.test(value))throw Error();return value}
 function safeStatus(input:unknown){
  if(!input||typeof input!=='object'||Array.isArray(input))throw Error();const value=input as Record<string,unknown>;

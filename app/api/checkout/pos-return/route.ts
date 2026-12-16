@@ -2,6 +2,7 @@ import {enrollmentLink} from '../../../checkout/enrollment-access';
 import {receiveEnrollmentPosCallback} from '../../../checkout/enrollment-pos-service';
 import {receiveReaderProbeCallback} from '../../../checkout/reader-probe-service';
 import {checkoutOrigin,privateHeaders} from '../../../checkout/security';
+import {checkoutRequestUrl} from '../../../checkout/request-origin';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -9,8 +10,8 @@ const headers={...privateHeaders,'X-Robots-Tag':'noindex, nofollow'};
 export async function GET(req:Request){
  try{
   if(req.method!=='GET'||req.url.length>20000)throw Error();
-  const url=new URL(req.url),origin=checkoutOrigin();
-  if(url.origin!==origin||req.headers.get('host')!==new URL(origin).host||url.pathname!=='/api/checkout/pos-return'||url.hash||url.searchParams.getAll('data').length!==1||[...url.searchParams.keys()].some(key=>key!=='data'))throw Error();
+  const origin=checkoutOrigin(),url=checkoutRequestUrl(req,origin,'/api/checkout/pos-return');
+  if(url.searchParams.getAll('data').length!==1||[...url.searchParams.keys()].some(key=>key!=='data'))throw Error();
   const data=url.searchParams.get('data');if(!data||data.length>8192)throw Error();
   const payload=JSON.parse(data);
   if(!payload||typeof payload!=='object'||Array.isArray(payload)||typeof payload.state!=='string')throw Error();

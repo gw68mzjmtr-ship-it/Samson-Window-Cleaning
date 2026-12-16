@@ -217,7 +217,7 @@ test('received payment survives disabled readiness or billing failure and never 
  for(const disable of [true,false]){const f=fixture({hooks:disable?{}:{billing:async()=>{throw Error('Fictional recurring billing failure')}}}),{callback}=await issue(f);if(disable)f.setReady(false);assert.equal(await receive(f,callback),id);assert.equal(f.db.record().status,'setup_review');assert.equal(f.db.record().paymentId,'payment-one');assert.match(f.db.record().lastError,/initial payment was received/);assert.match(f.db.record().lastError,/Do not pay again/);assert.equal(f.db.ledger.size,1);assert.equal(inserts(f,'samson_enrollment_initial_payments').length,1);await assert.rejects(()=>issue(f),generic);assert.equal(inserts(f,'samson_enrollment_pos_attempts').length,1)}
 });
 
-function routeFixture({probeError=false}={}){const calls=[],probeCalls=[],route=compile('app/api/checkout/pos-return/route.ts',{'../../../checkout/enrollment-access':{enrollmentLink:reference=>origin+'/storefront/enroll/'+reference+'#access=fictional-private-link'},'../../../checkout/enrollment-pos-service':{receiveEnrollmentPosCallback:async value=>{calls.push(value);return id}},'../../../checkout/reader-probe-service':{receiveReaderProbeCallback:async value=>{probeCalls.push(value);if(probeError)throw Error('Unverified test state');return id}},'../../../checkout/security':{checkoutOrigin:()=>origin,privateHeaders:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}}});return {route,calls,probeCalls}}
+function routeFixture({probeError=false}={}){const calls=[],probeCalls=[],route=compile('app/api/checkout/pos-return/route.ts',{'../../../checkout/enrollment-access':{enrollmentLink:reference=>origin+'/storefront/enroll/'+reference+'#access=fictional-private-link'},'../../../checkout/enrollment-pos-service':{receiveEnrollmentPosCallback:async value=>{calls.push(value);return id}},'../../../checkout/reader-probe-service':{receiveReaderProbeCallback:async value=>{probeCalls.push(value);if(probeError)throw Error('Unverified test state');return id}},'../../../checkout/security':{checkoutOrigin:()=>origin,privateHeaders:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}},'../../../checkout/request-origin':load('app/checkout/request-origin.ts')});return {route,calls,probeCalls}}
 const routeCallback=JSON.stringify({state:'fictional-enrollment-state',status:'ok',transaction_id:'order-one'});
 const request=(url=origin+'/api/checkout/pos-return?data='+encodeURIComponent(routeCallback),options={})=>new Request(url,{headers:{host:new URL(origin).host},...options});
 
@@ -237,4 +237,15 @@ test('a probe callback dispatches only to its isolated verifier and returns to a
  assert.equal(response.status,303);assert.equal(response.headers.get('location'),origin+'/storefront/onsite/reader-test?attempt='+id);assert.deepEqual(f.probeCalls,[raw]);assert.deepEqual(f.calls,[]);assert(!response.headers.get('location').includes('#access='));
  const denied=routeFixture({probeError:true});assert.equal((await denied.route.GET(request(origin+'/api/checkout/pos-return?data='+encodeURIComponent(raw)))).status,403);assert.deepEqual(denied.calls,[]);
  for(const value of [{state:'reader-probe-v2.future'},null,[],{status:'ok'}]){const current=routeFixture();assert.equal((await current.route.GET(request(origin+'/api/checkout/pos-return?data='+encodeURIComponent(JSON.stringify(value))))).status,403);assert.deepEqual(current.calls,[]);assert.deepEqual(current.probeCalls,[])}
+});
+
+test('Render bind URLs preserve callback purpose checks and only redirect to the canonical public origin',async()=>{
+ const old={RENDER:process.env.RENDER,PORT:process.env.PORT};process.env.RENDER='true';process.env.PORT='10000';
+ try{
+  for(const data of [routeCallback,JSON.stringify({state:'reader-probe-v1.'+'a'.repeat(48)+'.1798000000.'+'b'.repeat(43),status:'ok',transaction_id:'probe-order'})]){
+   const f=routeFixture(),result=await f.route.GET(new Request('https://0.0.0.0:10000/api/checkout/pos-return?data='+encodeURIComponent(data),{headers:{host:new URL(origin).host,'x-forwarded-proto':'https'}}));
+   assert.equal(result.status,303);assert(result.headers.get('location').startsWith(origin+'/'));assert(!result.headers.get('location').includes('0.0.0.0'));
+  }
+  for(const extra of [{host:'evil.invalid','x-forwarded-host':new URL(origin).host,'x-forwarded-proto':'https'},{host:new URL(origin).host,'x-forwarded-proto':'http'},{host:new URL(origin).host,'x-forwarded-proto':'https,http'}]){const f=routeFixture();assert.equal((await f.route.GET(new Request('https://0.0.0.0:10000/api/checkout/pos-return?data='+encodeURIComponent(routeCallback),{headers:extra}))).status,403);assert.deepEqual(f.calls,[]);assert.deepEqual(f.probeCalls,[])}
+ }finally{for(const [name,value]of Object.entries(old))if(value===undefined)delete process.env[name];else process.env[name]=value}
 });

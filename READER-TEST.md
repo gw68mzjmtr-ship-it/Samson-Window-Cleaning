@@ -4,6 +4,11 @@ Prepared owner page: `/storefront/onsite/reader-test`.
 It uses the existing private website owner sign-in. Signing into Square alone
 does not authorize this page. The page and its API are never public routes.
 
+Canonical request checks preserve the public HTTPS Host. On Render they also
+recognize Next's exact HTTPS `0.0.0.0:$PORT` reconstruction, only with the server
+Render flag and exact HTTPS proxy metadata. Forwarded Host is never authority;
+owner authentication, POST Origin and signed callback state remain required.
+
 The diagnostic is separate from customer enrollment. It prepares exactly one
 production Square POS handoff for **$1.00 USD**, tied to the intended application,
 merchant, location and an existing verified owner customer profile. It does not

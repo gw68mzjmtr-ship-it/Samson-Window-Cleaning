@@ -97,6 +97,9 @@ test('enrollment insertion trigger simulation prevents cross-owner payment or or
  }
 });
 test('migration atomically locks/backfills and guards all claim ownership and probe issuance transitions',()=>{
+ const migrationSource=fs.readFileSync('database/017-reader-probe.sql','utf8');
+ assert.match(migrationSource,/amountCents'\)::integer=100\) IS TRUE/);
+ assert.match(migrationSource,/amountCents'\)::integer=100\) IS NOT TRUE THEN/);
  const sql=fs.readFileSync('database/017-reader-probe.sql','utf8');assert.match(sql,/\bBEGIN;/);assert.match(sql,/COMMIT;\s*$/);assert.match(sql,/pg_advisory_xact_lock/);assert(sql.indexOf('LOCK TABLE public.samson_enrollment_initial_payments')<sql.indexOf('-- Backfill'));assert(sql.indexOf('samson_enrollment_initial_payment_claim BEFORE INSERT')<sql.lastIndexOf('COMMIT;'));
  for(const text of ['PRIMARY KEY(owner_kind,owner_id)','UNIQUE(environment,merchant_id,payment_id)','UNIQUE(environment,merchant_id,order_id)','UNIQUE(environment,merchant_id,application_id,location_id)','ON CONFLICT(owner_kind,owner_id) DO NOTHING'])assert(sql.includes(text));assert(!/DO\s+UPDATE/i.test(sql));for(const field of ['environment','merchant_id','payment_id','order_id'])assert(sql.includes('existing.'+field+' IS DISTINCT FROM'));
  assert.match(sql,/BEFORE UPDATE OR DELETE ON public.samson_square_payment_claims/);assert.match(sql,/BEFORE UPDATE OR DELETE ON public.samson_enrollment_initial_payments/);assert.match(sql,/BEFORE INSERT OR UPDATE OR DELETE ON public.samson_reader_probes/);assert.match(sql,/BEFORE TRUNCATE ON public.samson_square_payment_claims/);assert.match(sql,/A reader probe must start as one unused issuance/);assert.match(sql,/Reader probe proof has no matching payment claim/);assert.match(sql,/CHECK \(status<>'verified' OR proof IS NOT NULL\)/);assert.match(sql,/NEW\.status='verified' AND NEW\.proof IS NULL/);assert.match(sql,/Verified reader probe requires retained proof/);

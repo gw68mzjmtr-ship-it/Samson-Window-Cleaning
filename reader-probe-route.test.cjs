@@ -1,6 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),Module=require('node:module'),ts=require('typescript');
 const load=require('./scripts/test-module-loader.cjs');
 const {checkoutJson}=load('app/checkout/security.ts');
+const {checkoutRequestUrl}=load('app/checkout/request-origin.ts');
 const origin='https://owner.example',endpoint=origin+'/api/checkout/reader-probe',id='a'.repeat(48),privateMarker='private-provider-detail-must-not-return';
 const auth='Basic mock-owner-authorization';
 function compile(file,dependencies){const target=new Module(file);target.require=name=>{if(Object.hasOwn(dependencies,name))return dependencies[name];throw Error('Unexpected mock-only dependency '+name)};target._compile(ts.transpileModule(fs.readFileSync(file,'utf8'),{fileName:file,compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText,file);return target.exports}
@@ -13,6 +14,7 @@ function fixture(options={}){
   '../../../checkout/security':{guardCheckout:guard,checkoutOrigin:()=>origin,checkoutJson:async req=>{calls.push(['json']);return checkoutJson(req)},privateHeaders:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer'}},
   '../../../checkout/engine':{limitCheckout:async(req,operation)=>{calls.push(['limit',operation]);if(options.rateError)throw Error(privateMarker)}},
   '../../../checkout/reader-probe-provider':{readerProbeEnabled:()=>{calls.push(['gate']);return enabled}},
+  '../../../checkout/request-origin':{checkoutRequestUrl},
   '../../../checkout/reader-probe-service':{
    getReaderProbeStatus:async()=>{calls.push(['status']);if(options.statusError)throw Error(privateMarker);return options.status||{enabled,ready:enabled,message:'Reader test is prepared.'}},
    issueReaderProbe:async input=>{calls.push(['issue',input]);if(options.issueError)throw Error(privateMarker);return options.issue||{id,launchUrl:launch(),accessToken:privateMarker}},
@@ -25,6 +27,7 @@ function request({method='GET',url=endpoint,body,headers={},raw}={}){return new 
 const issue=()=>({action:'issue',confirmed:true});
 const recovery=()=>({action:'recover',id,orderId:'order-fictional'});
 const operations=f=>f.calls.filter(call=>['status','issue','recover','limit'].includes(call[0]));
+async function asRender(action){const before={RENDER:process.env.RENDER,PORT:process.env.PORT};process.env.RENDER='true';process.env.PORT='10000';try{return await action()}finally{for(const [key,value]of Object.entries(before))if(value===undefined)delete process.env[key];else process.env[key]=value}}
 
 test('owner-only GET is available while issuance is off and returns only safe fixed-amount status fields',async()=>{
  const f=fixture({status:{enabled:false,ready:false,ownerLabel:'Samson test owner',message:'Prepared.',accessToken:privateMarker,launchUrl:launch(),customer:{email:privateMarker},attempt:{...attempt(),cardId:privateMarker,state:privateMarker,proof:{privateMarker}}}}),response=await f.route.GET(request()),value=await response.json();
@@ -35,6 +38,25 @@ test('authentication and canonical host/method/query checks precede status and e
  for(const options of [{headers:{authorization:''}},{headers:{host:'wrong.example'}},{url:'http://owner.example/api/checkout/reader-probe'},{url:'https://wrong.example/api/checkout/reader-probe'},{url:origin+'/other'},{url:endpoint+'?action=issue'},{url:endpoint+'?owner=1'},{url:endpoint+'#fragment'},{method:'HEAD'}]){const f=fixture({enabled:true}),response=await f.route.GET(request(options));assert.equal(response.status,403);assert.deepEqual(operations(f),[])}
  for(const options of [{headers:{authorization:''}},{headers:{origin:'https://wrong.example'}},{headers:{host:'wrong.example'}},{url:'http://owner.example/api/checkout/reader-probe'},{url:endpoint+'?action=issue'},{url:endpoint+'?owner=1'}]){const f=fixture({enabled:true}),response=await f.route.POST(request({method:'POST',body:issue(),...options}));assert.equal(response.status,403);assert.deepEqual(operations(f),[]);assert(!f.calls.some(call=>call[0]==='json'))}
 });
+
+test('actual checkout URL helper accepts Render bind GET and POST only behind canonical public Host and HTTPS proxy metadata',async()=>asRender(async()=>{
+ const url='https://0.0.0.0:10000/api/checkout/reader-probe',proxy={'x-forwarded-proto':'https','x-forwarded-host':'ignored-untrusted.example'};
+ const status=fixture(),read=await status.route.GET(request({url,headers:proxy}));assert.equal(read.status,200);assert.deepEqual(status.calls,[['guard',false,true],['status']]);
+ const issued=fixture({enabled:true}),payment=await issued.route.POST(request({method:'POST',url,headers:proxy,body:issue()}));assert.equal(payment.status,200);assert.deepEqual(operations(issued),[['limit','payment'],['issue',{confirmed:true}]]);assert.deepEqual(issued.calls[0],['guard',true,true]);const wire=JSON.parse(new URL((await payment.json()).launchUrl).searchParams.get('data'));assert.equal(wire.amount_money.amount,100);assert.equal(wire.callback_url,origin+'/api/checkout/pos-return','Returned callbacks retain the public canonical origin');
+ const recovered=fixture(),checked=await recovered.route.POST(request({method:'POST',url,headers:proxy,body:recovery()}));assert.equal(checked.status,200);assert.deepEqual(operations(recovered),[['limit','payment'],['recover',{id,orderId:'order-fictional'}]]);
+}));
+
+test('Render proxy handling cannot bypass owner authentication, canonical Host, POST Origin or URL constraints',async()=>asRender(async()=>{
+ const bind='https://0.0.0.0:10000/api/checkout/reader-probe';
+ const invalid=[{headers:{authorization:''}},{headers:{host:'wrong.example','x-forwarded-host':'owner.example'}},{headers:{'x-forwarded-proto':'http'}},{headers:{'x-forwarded-proto':'https,http'}},{headers:{'x-forwarded-proto':'HTTPS'}},{headers:{'x-forwarded-proto':''}},{url:'http://0.0.0.0:10000/api/checkout/reader-probe'},{url:'https://0.0.0.0:10001/api/checkout/reader-probe'},{url:'https://localhost:10000/api/checkout/reader-probe'},{url:'https://attacker.example:10000/api/checkout/reader-probe'},{url:bind+'?action=issue'},{url:bind+'?owner=1'},{url:bind+'#state'},{url:'https://0.0.0.0:10000/other'}];
+ for(const bad of invalid){const f=fixture({enabled:true}),req=request({url:bad.url||bind,headers:{'x-forwarded-proto':'https',...bad.headers}}),response=await f.route.GET(req);assert.equal(response.status,403);assert.deepEqual(operations(f),[])}
+ for(const headers of [{authorization:''},{host:'wrong.example','x-forwarded-host':'owner.example'},{origin:'https://wrong.example'},{origin:'http://owner.example'},{origin:''}]){const f=fixture({enabled:true}),response=await f.route.POST(request({method:'POST',url:bind,headers:{'x-forwarded-proto':'https',...headers},body:issue()}));assert.equal(response.status,403);assert.deepEqual(operations(f),[]);assert(!f.calls.some(call=>call[0]==='json'),'Owner/Origin checks run before parsing or issuance')}
+}));
+
+test('the bind URL exception is closed outside Render or without the exact configured port',async()=>asRender(async()=>{
+ const url='https://0.0.0.0:10000/api/checkout/reader-probe';
+ for(const [render,port]of [['false','10000'],['','10000'],['true',''],['true','10001'],['true','0'],['true','65536'],['true','10000invalid']]){process.env.RENDER=render;process.env.PORT=port;const f=fixture({enabled:true}),response=await f.route.GET(request({url,headers:{'x-forwarded-proto':'https','x-forwarded-host':'owner.example'}}));assert.equal(response.status,403);assert.deepEqual(operations(f),[])}
+}));
 
 test('explicit HEAD returns 405 without authentication reads, service calls or state consumption',async()=>{
  const f=fixture({enabled:true}),response=await f.route.HEAD();assert.equal(response.status,405);assert.equal(response.headers.get('allow'),'GET, POST');assert.equal(response.headers.get('cache-control'),'no-store');assert.deepEqual(f.calls,[]);

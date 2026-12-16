@@ -41,7 +41,7 @@ CREATE TABLE IF NOT EXISTS public.samson_reader_probes (
   created_at timestamptz NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT now()
   ,UNIQUE(environment,merchant_id,application_id,location_id)
-  ,CHECK (record->>'id'=id AND record->>'enrollmentId'=id AND record->>'customerId'=customer_id AND (record->>'amountCents')::integer=100)
+  ,CHECK ((record->>'id'=id AND record->>'enrollmentId'=id AND record->>'customerId'=customer_id AND (record->>'amountCents')::integer=100) IS TRUE)
   ,CHECK (status<>'verified' OR proof IS NOT NULL)
 );
 
@@ -101,6 +101,13 @@ FOR EACH STATEMENT EXECUTE FUNCTION public.samson_immutable_payment_identity();
 CREATE OR REPLACE FUNCTION public.samson_protect_reader_probe() RETURNS trigger
 LANGUAGE plpgsql SET search_path=pg_catalog,public AS $$
 BEGIN
+  IF TG_OP='DELETE' THEN RAISE EXCEPTION 'Reader probe issuance cannot be deleted'; END IF;
+  -- Reapplying this function also hardens an already-created table: PostgreSQL
+  -- CHECK expressions alone accept NULL when a JSON identity key is missing.
+  IF (NEW.record->>'id'=NEW.id AND NEW.record->>'enrollmentId'=NEW.id
+    AND NEW.record->>'customerId'=NEW.customer_id AND (NEW.record->>'amountCents')::integer=100) IS NOT TRUE THEN
+    RAISE EXCEPTION 'Reader probe record identity is incomplete or mismatched';
+  END IF;
   IF TG_OP='INSERT' THEN
     IF NEW.status<>'issued' OR NEW.proof IS NOT NULL OR NEW.consumed_at IS NOT NULL OR NEW.callback_order_id IS NOT NULL
       OR NEW.conflict_at IS NOT NULL OR NEW.callback_order_history<>'[]'::jsonb OR NEW.competing_proofs<>'[]'::jsonb THEN
@@ -108,7 +115,6 @@ BEGIN
     END IF;
     RETURN NEW;
   END IF;
-  IF TG_OP='DELETE' THEN RAISE EXCEPTION 'Reader probe issuance cannot be deleted'; END IF;
   IF NEW.status='verified' AND NEW.proof IS NULL THEN
     RAISE EXCEPTION 'Verified reader probe requires retained proof';
   END IF;
