@@ -5,6 +5,7 @@ import type {StorefrontSelection} from './storefront-model';
 import {useCheckoutApproval} from './checkout/useCheckoutApproval';
 import StorefrontInteriorDialog from './StorefrontInteriorDialog';
 import {StorefrontSignupFlow,storefrontExteriorSelection,type StorefrontSignupPhoto} from './storefront-signup-flow';
+import {storefrontSignupContactText} from './storefront-signup-consent';
 import './storefront/enroll/enrollment.css';
 
 const money=(amount:number)=>amount.toLocaleString('en-US',{style:'currency',currency:'USD'});
@@ -132,7 +133,7 @@ export default function StorefrontSignup({selection,onLockChange}:{selection:Sto
           <div className="sfSignupSummaryHeader"><div><p className="cpEyebrow">YOUR PLAN</p><h3 id="sf-signup-plan-title">{storefrontPlans[selection.planIndex].name} exterior</h3><p>{storefrontPlans[selection.planIndex].panels} · {schedules[selection.scheduleIndex].label}</p></div><p className="sfSignupSummaryAmount"><strong>{money(quote.exteriorMonthly)}</strong><span>/ month</span></p></div>
           <p className="sfSignupSummaryFine">Estimated exterior service before tax. Samson confirms your price before you sign an agreement or pay.</p>
           <div className="sfSignupAction"><input id="sf-signup-contact-consent" type="checkbox" checked={contactConsent} aria-describedby="sf-signup-consent-caption" onChange={event=>setContactConsent(event.target.checked)}/><button ref={signupButton} className="bwPrimary" type="submit" disabled={!contactConsent||busy||preparingPhotos}>Sign up for this plan</button></div>
-          <label className="sfSignupConsentText" id="sf-signup-consent-caption" htmlFor="sf-signup-contact-consent">Samson may contact me to confirm the selected services, pricing and scheduling.</label>
+          <label className="sfSignupConsentText" id="sf-signup-consent-caption" htmlFor="sf-signup-contact-consent">{storefrontSignupContactText}</label>
         </section>
       </fieldset>
       {error&&<p role="alert">{error}</p>}
