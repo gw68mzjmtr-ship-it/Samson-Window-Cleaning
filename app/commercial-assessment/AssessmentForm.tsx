@@ -1,5 +1,6 @@
 'use client';
 import {useRef,useState,type FormEvent} from 'react';
+import {commercialAssessmentConsentVersion,commercialAssessmentContactText} from '../estimate-square-consent';
 import './assessment-photos.css';
 
 type AssessmentPhoto={name:string;mime:'image/jpeg';base64:string};
@@ -33,7 +34,7 @@ export default function AssessmentForm(){
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(busy||saved||preparingPhotos||!contactConsent)return;
   const form=new FormData(event.currentTarget),fields=Object.fromEntries(['name','organization','email','phone','address','type','buildings','scope','frequency','timing','role','media','details'].map(key=>[key,String(form.get(key)||'')]));
-  const body=JSON.stringify({...fields,contactConsent,website,photos});if(attempt.current?.body!==body)attempt.current={body,key:crypto.randomUUID()};
+  const body=JSON.stringify({...fields,contactConsent,consentVersion:commercialAssessmentConsentVersion,website,photos});if(attempt.current?.body!==body)attempt.current={body,key:crypto.randomUUID()};
   setBusy(true);setError('');
   try{
    const response=await fetch('/api/checkout/commercial-assessment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...JSON.parse(body),requestKey:attempt.current.key})}),result=await response.json();
@@ -78,7 +79,7 @@ export default function AssessmentForm(){
     {preparingPhotos&&<p role="status">Preparing your photos…</p>}{photoError&&<p role="alert">{photoError}</p>}
     {photos.length>0&&<ul className="caPhotoList">{photos.map((photo,index)=><li key={index}><img src={'data:'+photo.mime+';base64,'+photo.base64} alt={'Property photo '+(index+1)}/><span>{photo.name}</span><button type="button" disabled={busy||preparingPhotos} aria-label={'Remove property photo '+(index+1)} onClick={()=>{setPhotos(current=>current.filter((_,photoIndex)=>photoIndex!==index));setContactConsent(false)}}>Remove</button></li>)}</ul>}
    </section>
-   <label className="caContact"><input type="checkbox" checked={contactConsent} onChange={event=>setContactConsent(event.target.checked)}/><span>Samson may contact me about my commercial or HOA window cleaning assessment.</span></label>
+   <label className="caContact"><input type="checkbox" checked={contactConsent} onChange={event=>setContactConsent(event.target.checked)}/><span>{commercialAssessmentContactText}</span></label>
    <button type="submit" disabled={!contactConsent||busy||preparingPhotos}>{busy?'Sending your assessment request…':'Request my assessment'}</button>
   </fieldset>
   {error&&<p role="alert">{error}</p>}

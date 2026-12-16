@@ -3,7 +3,7 @@ import {liveSquareConfig} from './square';
 import type {EnrollmentSquareConfig,EnrollmentSquareCustomer} from './enrollment-square';
 
 type Wire=Record<string,any>;
-export type SquareDirectoryContact={name:string;email:string;phone:string;businessName?:string;address?:{address_line_1:string;locality:string;administrative_district_level_1:string;postal_code:string;country:'US'}};
+export type SquareDirectoryContact={name:string;email:string;phone:string;businessName?:string;address?:{address_line_1:string;locality?:string;administrative_district_level_1?:string;postal_code?:string;country:'US'}};
 export type SquareDirectoryReviewReason='invalid_contact'|'invalid_source'|'invalid_customer'|'search_mismatch'|'search_incomplete'|'identity_conflict'|'customer_missing'|'note_capacity'|'note_changed'|'binding_changed'|'binding_missing';
 export class SquareCustomerDirectoryReviewError extends Error{
  constructor(readonly reason:SquareDirectoryReviewReason){super('The Square customer directory match needs owner review.');this.name='SquareCustomerDirectoryReviewError'}
@@ -22,8 +22,8 @@ function normalizedContact(value:EnrollmentSquareCustomer|SquareDirectoryContact
  const name=clean(value.name,300),normalizedEmail=email(clean(value.email,254)),normalizedPhone=phone(value.phone),businessName=value.businessName?clean(value.businessName,500):undefined;
  if(!/^\S+@\S+\.\S+$/.test(normalizedEmail)||!normalizedPhone)review('invalid_contact');
  let address:SquareDirectoryContact['address'];
- if('address'in value&&value.address){const a=value.address;address={address_line_1:clean(a.address_line_1,500),locality:clean(a.locality,300),administrative_district_level_1:clean(a.administrative_district_level_1,200),postal_code:clean(a.postal_code,12),country:'US'};if(a.country!=='US')review('invalid_contact')}
- else if('street'in value||'city'in value||'state'in value||'zip'in value){const c=value as EnrollmentSquareCustomer;if([c.street,c.city,c.state,c.zip].some(Boolean))address={address_line_1:clean(c.street,500),locality:clean(c.city,300),administrative_district_level_1:clean(c.state,200),postal_code:clean(c.zip,12),country:'US'}}
+ if('address'in value&&value.address){const a=value.address;address={address_line_1:clean(a.address_line_1,500),...(a.locality!==undefined?{locality:clean(a.locality,300)}:{}),...(a.administrative_district_level_1!==undefined?{administrative_district_level_1:clean(a.administrative_district_level_1,200)}:{}),...(a.postal_code!==undefined?{postal_code:clean(a.postal_code,12)}:{}),country:'US'};if(a.country!=='US')review('invalid_contact')}
+ else if('street'in value||'city'in value||'state'in value||'zip'in value){const c=value as EnrollmentSquareCustomer;if([c.street,c.city,c.state,c.zip].some(Boolean))address={address_line_1:clean(c.street,500),...(c.city!==undefined?{locality:clean(c.city,300)}:{}),...(c.state!==undefined?{administrative_district_level_1:clean(c.state,200)}:{}),...(c.zip!==undefined?{postal_code:clean(c.zip,12)}:{}),country:'US'}}
  return {name,email:normalizedEmail,phone:normalizedPhone,...(businessName?{businessName}:{}),...(address?{address}:{})};
 }
 export const normalizeSquareDirectoryContact=normalizedContact;
@@ -95,12 +95,12 @@ export class SquareCustomerDirectory{
   return {customerId:id,created:true};
  }
  async appendSignupNote(id:string,source:string,contact:EnrollmentSquareCustomer|SquareDirectoryContact,summary:string){
-  sourceId(source);if(typeof summary!=='string'||!summary.trim()||summary.length>600||/[\x00-\x08\x0b-\x1f\x7f]/.test(summary))review('note_capacity');
+  sourceId(source);if(typeof summary!=='string'||!summary.trim()||summary.length>6000||/[\x00-\x08\x0b-\x1f\x7f]/.test(summary))review('note_capacity');
   const profile=await this.verifyCustomer(id,contact),old=profile.note===undefined?'':profile.note;
   if(typeof old!=='string')review('note_changed');
   const marker='[Samson website signup '+this.reference(source)+']';if(old.includes(marker))return;
   const addition=marker+'\n'+summary.trim()+'\nUnsigned service request; no payment or automatic billing authorized.',note=old+(old?'\n\n':'')+addition;
-  if(note.length>1000)review('note_capacity');
+  if(note.length>12000)review('note_capacity');
   if(!Number.isSafeInteger(profile.version)||profile.version<0)review('invalid_customer');
   const updated=(await this.request('customers/'+encodeURIComponent(customerId(id)),'PUT',{version:profile.version,note})).customer;
   if(updated?.id!==id||updated.note!==note||!Number.isSafeInteger(updated.version)||updated.version<=profile.version)review('note_changed');this.matches(updated,normalizedContact(contact));

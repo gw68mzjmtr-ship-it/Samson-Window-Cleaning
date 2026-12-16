@@ -1,6 +1,7 @@
 'use client';
 import {useRef,useState,type FormEvent} from 'react';
 import {useRouter} from 'next/navigation';
+import {residentialEstimateConsentVersion,residentialEstimateContactText} from '../estimate-square-consent';
 import './residential-photos.css';
 
 type HomePhoto={name:string;mime:'image/jpeg';base64:string};
@@ -50,7 +51,7 @@ export default function EstimateRequest(){
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(busy||saved||preparingPhotos||!contactConsent)return;
-    const body=JSON.stringify({customer,scope,details,contactConsent,website,photos});
+    const body=JSON.stringify({customer,scope,details,contactConsent,consentVersion:residentialEstimateConsentVersion,website,photos});
     if(attempt.current?.body!==body)attempt.current={body,key:crypto.randomUUID()};
     setBusy(true);
     setError('');
@@ -104,7 +105,7 @@ export default function EstimateRequest(){
         {photoError&&<p role="alert">{photoError}</p>}
         {photos.length>0&&<ul className="resEstimatePhotoList">{photos.map((photo,index)=><li key={index}><img src={'data:'+photo.mime+';base64,'+photo.base64} alt={'Home photo '+(index+1)}/><span>{photo.name}</span><button type="button" disabled={busy||preparingPhotos} aria-label={'Remove home photo '+(index+1)} onClick={()=>{setPhotos(current=>current.filter((_,photoIndex)=>photoIndex!==index));setContactConsent(false)}}>Remove</button></li>)}</ul>}
       </section>
-      <label className="estimateContact"><input type="checkbox" checked={contactConsent} onChange={event=>setContactConsent(event.target.checked)}/><span>Samson may contact me about my free window cleaning estimate.</span></label>
+      <label className="estimateContact"><input type="checkbox" checked={contactConsent} onChange={event=>setContactConsent(event.target.checked)}/><span>{residentialEstimateContactText}</span></label>
       <button type="submit" disabled={!contactConsent||busy||preparingPhotos}>{busy?'Sending your request…':'Request my free estimate'}</button>
     </fieldset>
     {error&&<p role="alert">{error}</p>}

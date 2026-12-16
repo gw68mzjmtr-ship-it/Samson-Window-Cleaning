@@ -3,6 +3,7 @@ import {sharedDatabase} from '../zoho-trial/runtime-store';
 import {prepareResidentialEstimate,type ResidentialEstimate} from '../residential-estimate/estimate-model';
 import type {EstimateNotificationStatus} from './estimate-notifications';
 import {storeResidentialPhotos,type NormalizedResidentialPhoto} from './residential-photos';
+import {queueSquareEstimateSync} from './square-estimate-sync';
 
 export type ResidentialEstimateWithNotification=ResidentialEstimate&{
  notificationStatus?:EstimateNotificationStatus;
@@ -25,8 +26,7 @@ export async function createResidentialEstimate(input:unknown,photos:readonly No
  `;
  if(rows.length!==1)throw Error('This request reference belongs to different details. Refresh the form before submitting changed details.');
  return rows[0].record as ResidentialEstimate;};
- if(!photos.length)return insert(sql);
- return sql.begin(async tx=>{const saved=await insert(tx as unknown as typeof sql);await storeResidentialPhotos(tx,saved.id,photos);return saved}) as Promise<ResidentialEstimate>;
+ return sql.begin(async tx=>{const saved=await insert(tx as unknown as typeof sql);if(photos.length)await storeResidentialPhotos(tx,saved.id,photos);await queueSquareEstimateSync('residential',saved,tx as unknown as typeof sql);return saved}) as Promise<ResidentialEstimate>;
 }
 
 export async function listResidentialEstimates():Promise<ResidentialEstimateWithNotification[]>{

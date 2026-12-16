@@ -1,5 +1,6 @@
 import {calculateCommercialQuote} from './commercial-pricing';
 import type {StorefrontSelection} from './storefront-model';
+import {storefrontSignupConsentVersion} from './storefront-signup-consent';
 
 export type StorefrontSignupCustomer={businessName:string;name:string;email:string;phone:string;street:string;city:string;state:string;zip:string};
 export type StorefrontSignupPhoto={name:string;mime:'image/jpeg';base64:string};
@@ -19,7 +20,7 @@ function freezeDraft(input:StorefrontSignupDraft){
  }
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email.trim())||customer.phone.replace(/\D/g,'').length<10||!/^\d{5}(?:-\d{4})?$/.test(customer.zip.trim()))throw Error('Check your email, phone and ZIP code.');
  if(!Array.isArray(input.photos)||input.photos.length>3||input.photos.some(photo=>!photo||typeof photo.name!=='string'||!photo.name||photo.name.length>160||photo.mime!=='image/jpeg'||typeof photo.base64!=='string'||!photo.base64||photo.base64.length>1398104))throw Error('Review your storefront photos.');
- return JSON.stringify({customer,selection:storefrontExteriorSelection(input.selection),contactConsent:true,website:'',photos:input.photos.map(({name,mime,base64})=>({name,mime,base64}))});
+ return JSON.stringify({customer,selection:storefrontExteriorSelection(input.selection),contactConsent:true,consentVersion:storefrontSignupConsentVersion,website:'',photos:input.photos.map(({name,mime,base64})=>({name,mime,base64}))});
 }
 
 function chosenBody(draftBody:string,selection:StorefrontSelection){

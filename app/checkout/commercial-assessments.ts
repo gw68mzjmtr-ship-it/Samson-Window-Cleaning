@@ -3,6 +3,7 @@ import {sharedDatabase} from '../zoho-trial/runtime-store';
 import {prepareCommercialAssessment,type CommercialAssessment} from '../commercial-assessment/assessment-model';
 import {storeCommercialPhotos,type NormalizedCommercialPhoto} from './commercial-photos';
 import type {EstimateNotificationStatus} from './estimate-notifications';
+import {queueSquareEstimateSync} from './square-estimate-sync';
 
 export async function createCommercialAssessment(input:unknown,photos:readonly NormalizedCommercialPhoto[]=[]):Promise<CommercialAssessment>{
  const details=prepareCommercialAssessment(input);
@@ -18,8 +19,7 @@ export async function createCommercialAssessment(input:unknown,photos:readonly N
  `;
  if(rows.length!==1)throw Error('This request reference belongs to different details. Refresh the form before submitting changed details.');
  return rows[0].record as CommercialAssessment;};
- if(!photos.length)return insert(sql);
- return sql.begin(async tx=>{const saved=await insert(tx as unknown as typeof sql);await storeCommercialPhotos(tx,saved.id,photos);return saved}) as Promise<CommercialAssessment>;
+ return sql.begin(async tx=>{const saved=await insert(tx as unknown as typeof sql);if(photos.length)await storeCommercialPhotos(tx,saved.id,photos);await queueSquareEstimateSync('commercial',saved,tx as unknown as typeof sql);return saved}) as Promise<CommercialAssessment>;
 }
 
 export async function listCommercialAssessments():Promise<(CommercialAssessment&{notificationStatus:EstimateNotificationStatus;notificationAttempts:number})[]>{

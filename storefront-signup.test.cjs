@@ -24,6 +24,7 @@ const input={
  requestKey:'7cecb966-9929-4b1c-8adb-6a482c657b14',
  website:'',
  contactConsent:true,
+ consentVersion:model.storefrontSignupConsentVersion,
  customer:{businessName:'Example Shop',name:'Sample Owner',email:'sample@example.invalid',phone:'2025550100',street:'123 Sample Street',city:'Concord',state:'North Carolina',zip:'28025'},
  selection:{kind:'storefront',planIndex:0,scheduleIndex:0,quantities:[0,0,0,0,0],cadence:'once',ladder:false,billingMode:'storefront-monthly',subscriptionConsent:false},
 };
@@ -155,6 +156,7 @@ for(const change of [
    '../../../checkout/engine':{limitCheckout:async(_request,operation)=>{assert.equal(operation,'create');rateChecks++}},
    '../../../checkout/storefront-signups':store,
    '../../../storefront-signup-model':model,
+   '../../../storefront-signup-consent':model,
    '../../../checkout/storefront-photos':photoModule,
    '../../../checkout/square-customer-sync':syncDependency,
    'next/server':nextServer,
@@ -172,6 +174,8 @@ for(const change of [
   assert.deepEqual(syncCalls,[first.id,first.id,first.id]);assert.equal(inserts,1);assert.equal(queued.size,1);
   for(const body of [
    {...input,contactConsent:false},
+   {...input,consentVersion:undefined},
+   {...input,consentVersion:'storefront-contact-2026-12-11-v1'},
    {...input,selection:{...input.selection,subscriptionConsent:true}},
    {...input,customer:{...input.customer,zip:'99999'}},
    {...input,customer:{...input.customer,state:'SC'}},
@@ -187,6 +191,7 @@ for(const change of [
    '../../../checkout/engine':{limitCheckout:async()=>{}},
    '../../../checkout/storefront-signups':{createStorefrontSignup:async()=>{throw Error('Database unavailable')}},
    '../../../storefront-signup-model':model,
+   '../../../storefront-signup-consent':model,
    '../../../checkout/storefront-photos':photoModule,
    '../../../checkout/square-customer-sync':syncDependency,
    'next/server':nextServer,

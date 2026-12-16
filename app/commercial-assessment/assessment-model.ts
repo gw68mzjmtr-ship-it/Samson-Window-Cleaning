@@ -1,5 +1,5 @@
-export const commercialAssessmentConsentVersion='commercial-assessment-contact-2026-12-12-v1';
-export const commercialAssessmentContactText='Samson may contact me about my commercial or HOA window cleaning assessment.';
+import {commercialAssessmentConsentVersion,commercialAssessmentContactText} from '../estimate-square-consent';
+export {commercialAssessmentConsentVersion,commercialAssessmentContactText} from '../estimate-square-consent';
 export const commercialPropertyTypes=['Small commercial property','Larger single-story commercial building','HOA / community','Multiple commercial buildings','Other / unsure'] as const;
 export const commercialAssessmentScopes=['Commercial exterior glass','Commercial exterior and interior glass','HOA clubhouse / common areas','Other / need help defining scope'] as const;
 export const commercialAssessmentFrequencies=['Not sure yet','One-time','Monthly','Twice monthly','Weekly','Quarterly / seasonal','Other recurring schedule'] as const;

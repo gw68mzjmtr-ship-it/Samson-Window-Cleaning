@@ -1,7 +1,7 @@
 import {parseCustomer,type BookingCustomer} from '../zoho-trial/booking-workflow';
+import {residentialEstimateConsentVersion,residentialEstimateContactText} from '../estimate-square-consent';
+export {residentialEstimateConsentVersion,residentialEstimateContactText} from '../estimate-square-consent';
 
-export const residentialEstimateConsentVersion='residential-estimate-contact-2026-12-11-v1';
-export const residentialEstimateContactText='Samson may contact me about my free window cleaning estimate.';
 export type ResidentialEstimateScope='exterior'|'inside-and-out'|'unsure';
 export type ResidentialEstimateDetails={
  requestKey:string;

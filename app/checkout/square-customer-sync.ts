@@ -2,7 +2,8 @@ import {createHash} from 'node:crypto';
 import {sharedDatabase} from '../zoho-trial/runtime-store';
 import {readSignup,withSignupLock,type EnrollmentSql,type Enrollment} from './enrollment-store';
 import type {StorefrontSignup} from '../storefront-signup-model';
-import {SquareCustomerDirectory,SquareCustomerDirectoryReviewError} from './square-customer-directory';
+import {SquareCustomerDirectory,SquareCustomerDirectoryReviewError,type SquareDirectoryContact} from './square-customer-directory';
+import type {EnrollmentSquareCustomer} from './enrollment-square';
 import {liveSquareConfig} from './square';
 
 export type SquareCustomerSyncStatus='none'|'queued'|'syncing'|'synced'|'review_required';
@@ -12,7 +13,7 @@ const digest=(value:string)=>createHash('sha256').update(value).digest('hex');
 const validId=(id:string)=>typeof id==='string'&&/^[a-f0-9]{48}$/.test(id);
 const customerId=(id:unknown):id is string=>typeof id==='string'&&/^[A-Za-z0-9_:\-]{1,192}$/.test(id);
 export const squareCustomerSyncEnabled=()=>process.env.SAMSON_SQUARE_CUSTOMER_SYNC==='1';
-export function squareContactIdentity(customer:StorefrontSignup['customer']){
+export function squareContactIdentity(customer:EnrollmentSquareCustomer|SquareDirectoryContact){
  const contact=SquareCustomerDirectory.normalizeContact(customer),emailKey=digest('email:'+contact.email),phoneKey=digest('phone:'+contact.phone);
  return {contact,emailKey,phoneKey,identityKey:digest('samson-square-contact-v1:'+emailKey+':'+phoneKey)};
 }
@@ -29,7 +30,7 @@ export async function squareCustomerSyncStatus(id:string,sql:EnrollmentSql=share
  if(!row)return {status:'none' as const};
  return {status:row.status,...(row.status==='synced'&&customerId(row.customer_id)?{customerId:row.customer_id}:{}),...(row.synced_at?{syncedAt:new Date(row.synced_at).toISOString()}:{}),...(row.last_error?{notice:row.last_error}:{})};
 }
-async function withIdentityLocks<T>(sql:EnrollmentSql,accountKey:string,keys:string[],action:()=>Promise<T>){
+export async function withIdentityLocks<T>(sql:EnrollmentSql,accountKey:string,keys:string[],action:()=>Promise<T>){
  const held:string[]=[];
  try{
   for(const key of [...new Set(keys)].sort()){
@@ -46,7 +47,8 @@ export function squareSignupSummary(signup:StorefrontSignup){
  const money=(value:number)=>(value/100).toFixed(2);
  const address=[signup.customer.street,signup.customer.city,signup.customer.state,signup.customer.zip].join(', ');
  // No photos, private links, billing authority or card data enter the directory.
- return ['Website request; pending Samson approval. Not signed or paid.','Requested base estimate: $'+money(signup.estimate.monthlyCents)+'/month; first $'+money(signup.estimate.firstEstimateCents)+' before tax.',signup.estimate.services.join('; '),'Service address: '+address].join('\n').slice(0,600);
+ const note=['Website request; pending Samson approval. Not signed or paid.','Business: '+signup.customer.businessName,'Requested base estimate: $'+money(signup.estimate.monthlyCents)+'/month; first $'+money(signup.estimate.firstEstimateCents)+' before tax.',signup.estimate.services.join('; '),'Service address: '+address].join('\n');
+ return note.length<=5900?note:note.slice(0,5800)+'\n[Excerpt only; full details retained in private request.]';
 }
 async function syncLocked(id:string,sql:EnrollmentSql,directory:SquareCustomerDirectory,now:()=>number){
  const row=await syncRow(id,sql);if(!row||row.status==='synced'||row.status==='review_required')return;
@@ -66,7 +68,7 @@ async function syncLocked(id:string,sql:EnrollmentSql,directory:SquareCustomerDi
    await sql`INSERT INTO samson_square_customer_identities(account_key,identity_key,email_key,phone_key,create_source_id) VALUES(${accountKey},${identityKey},${emailKey},${phoneKey},${id}) ON CONFLICT(account_key,identity_key) DO NOTHING`;
    // Pin the destination before any remote create, including uncertain responses.
    await sql`UPDATE samson_square_customer_sync SET account_key=${accountKey},identity_key=${identityKey} WHERE signup_id=${id}`;
-   const identities=await sql`SELECT customer_id,create_source_id,create_attempted_at::text AS create_attempted_at FROM samson_square_customer_identities WHERE account_key=${accountKey} AND identity_key=${identityKey}`;
+   const identities=await sql`SELECT customer_id,create_source_id,create_attempted_at::text AS create_attempted_at,create_contact FROM samson_square_customer_identities WHERE account_key=${accountKey} AND identity_key=${identityKey}`;
    if(identities.length!==1||!validId(identities[0].create_source_id))throw new SquareCustomerDirectoryReviewError('binding_missing');
    const identity=identities[0];let linkedId=identity.customer_id as string|undefined;
    if(!linkedId){
@@ -75,9 +77,9 @@ async function syncLocked(id:string,sql:EnrollmentSql,directory:SquareCustomerDi
     if(!identity.create_attempted_at)await sql`UPDATE samson_square_customer_identities SET create_attempted_at=${new Date(firstAttempt).toISOString()} WHERE account_key=${accountKey} AND identity_key=${identityKey} AND create_attempted_at IS NULL`;
     // The creation body belongs to the original source even if a later request
     // has different services or an updated address. Retries retain the same key/body.
-    const original=await readSignup(identity.create_source_id,sql);
-    if(squareContactIdentity(original.customer).identityKey!==identityKey)throw new SquareCustomerDirectoryReviewError('binding_changed');
-    const result=await directory.resolveCustomer(identity.create_source_id,original.customer,{allowCreate:now()-firstAttempt<86400000});
+    const originalContact=identity.create_contact??(await readSignup(identity.create_source_id,sql)).customer;
+    if(squareContactIdentity(originalContact).identityKey!==identityKey)throw new SquareCustomerDirectoryReviewError('binding_changed');
+    const result=await directory.resolveCustomer(identity.create_source_id,originalContact,{allowCreate:now()-firstAttempt<86400000});
     linkedId=result.customerId;
     if(!customerId(linkedId))throw new SquareCustomerDirectoryReviewError('binding_missing');
     await sql`UPDATE samson_square_customer_identities SET customer_id=${linkedId} WHERE account_key=${accountKey} AND identity_key=${identityKey} AND customer_id IS NULL`;

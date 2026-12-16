@@ -156,9 +156,10 @@ test('a changed account after an uncertain creation cannot create the same signu
  const changed=directory();changed.value.accountKey='d'.repeat(64);await execute(db,changed);assert.equal(db.rows.get(id).status,'review_required');assert.deepEqual(changed.calls.map(call=>call.method),['capabilities']);assert.equal(db.identities.size,1);
 });
 
-test('the note is bounded before sparse provider updates and keeps estimates ahead of truncated optional details',()=>{
+test('request notes retain the full address and services or explicitly label an excerpt',()=>{
  const record=signup();record.customer.street='x'.repeat(200);record.customer.city='y'.repeat(200);record.estimate.services=Array(8).fill('z'.repeat(150));
- const summary=sync.squareSignupSummary(record);assert(summary.length<=600);assert(summary.includes('Requested base estimate: $49.00/month'));assert(!summary.includes('access='));
+ const summary=sync.squareSignupSummary(record);assert(summary.length<=5900);assert(summary.includes('Requested base estimate: $49.00/month'));assert(summary.includes(record.customer.street));assert(summary.includes(record.customer.city));assert(!summary.includes('access='));
+ record.estimate.services=Array(8).fill('z'.repeat(1000));const excerpt=sync.squareSignupSummary(record);assert(excerpt.length<=5900);assert(excerpt.includes('[Excerpt only; full details retained in private request.]'));
 });
 
 test('the durable drain resumes an abandoned due sync under the shared signup lock without running billing work',async()=>{

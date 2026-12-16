@@ -26,6 +26,7 @@ const input={
  scope:'exterior',
  details:'Two stories. Please call to discuss access.',
  contactConsent:true,
+ consentVersion:model.residentialEstimateConsentVersion,
 };
 
 for(const scope of ['exterior','inside-and-out','unsure']){
@@ -33,7 +34,7 @@ for(const scope of ['exterior','inside-and-out','unsure']){
  assert.equal(parsed.scope,scope);
  assert.equal(parsed.contactConsent,true);
  assert.equal(parsed.consentVersion,model.residentialEstimateConsentVersion);
- assert.equal(parsed.consentText,'Samson may contact me about my free window cleaning estimate.');
+ assert.equal(parsed.consentText,model.residentialEstimateContactText);
  for(const field of ['visits','price','selection','payment','invoice','recurring','subscriptionConsent','autoRenewAuthorized'])assert.equal(parsed[field],undefined);
 }
 const normalized=model.prepareResidentialEstimate({...input,requestKey:input.requestKey.toUpperCase(),customer:{...input.customer,name:' Sample Resident ',email:' SAMPLE@EXAMPLE.INVALID '},details:'  Two stories.  '});
@@ -56,8 +57,9 @@ for(const change of [
 (async()=>{
  const records=new Map();
  const photoRows=[];
+ const queued=new Map();
  let inserted=0;
- let inTransaction=false,failPhotoInsert=0;
+ let inTransaction=false,failPhotoInsert=0,failQueue=false,transactionTail=Promise.resolve();
  const sql=async(strings,...values)=>{
   const statement=strings.join('?').replace(/\s+/g,' ').trim();
   if(statement.startsWith('SELECT record,notification_status')&&statement.includes('FROM samson_residential_estimates'))return [...records.values()].map(record=>({record}));
@@ -78,6 +80,7 @@ for(const change of [
    photoRows.push({id,estimate_id,sort_order,mime,bytes:Buffer.from(bytes),sha256,created_at:'2026-12-12T14:00:00Z'});
    return [];
   }
+  assert(inTransaction,'The estimate and directory retry must share a transaction');
   assert.match(statement,/^INSERT INTO samson_residential_estimates\(/);
   assert.match(statement,/ON CONFLICT\(request_key\) DO UPDATE SET request_key=EXCLUDED.request_key WHERE samson_residential_estimates.fingerprint=EXCLUDED.fingerprint RETURNING record$/);
   const [id,key,fingerprint,record,createdAt]=values;
@@ -93,20 +96,30 @@ for(const change of [
  };
  sql.json=value=>structuredClone(value);
  sql.begin=async action=>{
+  const priorTransaction=transactionTail;let releaseTransaction;
+  transactionTail=new Promise(resolve=>{releaseTransaction=resolve});await priorTransaction;
   assert(!inTransaction);
   const previousRecords=new Map([...records].map(([key,value])=>[key,structuredClone(value)]));
   const previousPhotos=photoRows.map(photo=>({...photo,bytes:Buffer.from(photo.bytes)})),previousInserted=inserted;
+  const previousQueue=new Map([...queued].map(([key,value])=>[key,structuredClone(value)]));
   inTransaction=true;
   try{return await action(sql)}catch(error){
    records.clear();for(const [key,value] of previousRecords)records.set(key,value);
    photoRows.splice(0,photoRows.length,...previousPhotos);inserted=previousInserted;
+   queued.clear();for(const [key,value] of previousQueue)queued.set(key,value);
    throw error;
-  }finally{inTransaction=false}
+  }finally{inTransaction=false;releaseTransaction()}
  };
+ const syncDependencies={queueSquareEstimateSync:async(kind,record,tx)=>{
+  assert.equal(kind,'residential');assert(inTransaction);assert.equal(tx,sql);assert([...records.values()].some(saved=>saved.id===record.id&&saved.fingerprint===record.fingerprint));
+  if(failQueue){failQueue=false;throw Error('Fictional queue persistence failure')}
+  if(!queued.has(record.id))queued.set(record.id,{kind,fingerprint:record.fingerprint,status:'queued'});
+ }};
  const store=withDependencies('app/checkout/residential-estimates.ts',{
   '../zoho-trial/runtime-store':{sharedDatabase:()=>sql},
   '../residential-estimate/estimate-model':model,
   './residential-photos':photoModule,
+  './square-estimate-sync':syncDependencies,
  });
  const networkFetch=global.fetch;
  global.fetch=async()=>{throw Error('Unexpected network request')};
@@ -118,6 +131,8 @@ for(const change of [
   const retries=await Promise.all([store.createResidentialEstimate(input),store.createResidentialEstimate(input)]);
   assert(retries.every(record=>record.id===first.id&&record.createdAt===first.createdAt));
   assert.equal(inserted,1);
+  assert.equal(queued.size,1);queued.get(first.id).status='synced';
+  assert.equal((await store.createResidentialEstimate(input)).id,first.id);assert.equal(queued.get(first.id).status,'synced','Exact request retries must preserve completed directory sync');
   for(const change of [{scope:'inside-and-out'},{details:'Different details'},{customer:{...input.customer,phone:'2025550199'}}])await assert.rejects(store.createResidentialEstimate({...input,...change}),/different details/);
   assert.equal((await store.listResidentialEstimates())[0].id,first.id);
 
@@ -125,13 +140,18 @@ for(const change of [
   process.env.SAMSON_PUBLIC_CHECKOUT_READY='1';
   process.env.SAMSON_CHECKOUT_ORIGIN='https://estimate.example';
   process.env.SAMSON_SERVICE_ZIPS='28025';
-  let rateChecks=0;
+  let rateChecks=0,failSync=false;const afterTasks=[],syncCalls=[];
+  const flushAfter=async()=>{while(afterTasks.length)await afterTasks.shift()()};
+  const routeSync={syncSquareEstimate:async(kind,id)=>{assert.equal(kind,'residential');assert(!inTransaction);assert(queued.has(id));syncCalls.push(id);if(failSync)throw Error('Fictional directory outage')}};
   const dependencies={
    '../../../checkout/security':security,
    '../../../checkout/engine':{limitCheckout:async(_request,operation)=>{assert.equal(operation,'create');rateChecks++}},
    '../../../checkout/residential-estimates':store,
    '../../../residential-estimate/estimate-model':model,
    '../../../checkout/residential-photos':photoModule,
+   '../../../checkout/square-estimate-sync':routeSync,
+   '../../../estimate-square-consent':{residentialEstimateConsentVersion:model.residentialEstimateConsentVersion},
+   'next/server':{after:action=>{assert(!inTransaction);afterTasks.push(action)}},
   };
   const route=withDependencies('app/api/checkout/residential-estimate/route.ts',dependencies);
   const request=(body,origin='https://estimate.example')=>new Request('https://estimate.example/api/checkout/residential-estimate',{method:'POST',headers:{host:'estimate.example',origin,'Content-Type':'application/json'},body:typeof body==='string'?body:JSON.stringify(body)});
@@ -139,9 +159,14 @@ for(const change of [
   assert.equal(success.status,200);
   assert.equal(success.headers.get('cache-control'),'no-store');
   assert.deepEqual(await success.json(),{id:first.id});
+  assert.equal(syncCalls.length,0,'Square sync must not delay the successful saved response');await flushAfter();
   assert.deepEqual(await (await route.POST(request(input))).json(),{id:first.id});
+  await flushAfter();failSync=true;
+  assert.deepEqual(await (await route.POST(request(input))).json(),{id:first.id});await flushAfter();failSync=false;
+  assert.deepEqual(syncCalls,[first.id,first.id,first.id]);assert.equal(inserted,1);assert.equal(queued.size,1);
   for(const body of [
    {...input,contactConsent:false},{...input,scope:'inside-and-out'},
+   {...input,consentVersion:undefined},{...input,consentVersion:'residential-estimate-contact-2026-12-11-v1'},
    {...input,customer:{...input.customer,zip:'99999'}},
    {...input,customer:{...input.customer,state:'SC'}},
    {...input,details:'x'.repeat(2001)},'x'.repeat(photoModule.maxResidentialJsonBytes+1),
@@ -166,9 +191,11 @@ for(const change of [
   const savedPhotos=await route.POST(request(withPhotos));
   assert.equal(savedPhotos.status,200);
   const photoEstimateId=(await savedPhotos.json()).id,photoIds=photoRows.map(photo=>photo.id);
+  await flushAfter();
   assert.equal(inserted,2);assert.equal(photoRows.length,4);
   assert(photoRows.every(photo=>photo.estimate_id===photoEstimateId));
   assert.deepEqual(await (await route.POST(request(withPhotos))).json(),{id:photoEstimateId});
+  await flushAfter();
   assert.deepEqual(photoRows.map(photo=>photo.id),photoIds);assert.equal(inserted,2);
   assert.equal((await route.POST(request({...withPhotos,photos:withPhotos.photos.slice().reverse()}))).status,409);
   assert.equal((await route.POST(request({...withPhotos,photos:[]}))).status,409);
@@ -182,8 +209,12 @@ for(const change of [
   assert.equal(photoRows.length,4);assert.equal(inserted,2);
   const afterRetry=await route.POST(request(interrupted));
   assert.equal(afterRetry.status,200);assert.equal(photoRows.length,8);assert.equal(inserted,3);
+  await flushAfter();
   const savedRecord=records.get(interrupted.requestKey);
   for(const key of ['photos','bytes','base64','visits','invoice','payment','recurring'])assert.equal(savedRecord[key],undefined);
+  const queueInterrupted={...withPhotos,requestKey:'49e2780c-5cb7-42fb-bba2-e7d35e975253'};failQueue=true;const beforeSync=syncCalls.length;
+  assert.equal((await route.POST(request(queueInterrupted))).status,409);assert(!records.has(queueInterrupted.requestKey));assert.equal(photoRows.length,8);assert.equal(queued.size,3);assert.equal(inserted,3);assert.equal(syncCalls.length,beforeSync);assert.equal(afterTasks.length,0);
+  assert.equal((await route.POST(request(queueInterrupted))).status,200);await flushAfter();assert.equal(photoRows.length,12);assert.equal(queued.size,4);assert.equal(inserted,4);
   console.log('PASS: residential scope/contact validation, legacy no-photo fingerprints, four optional private photos, ordered immutable retries, atomic estimate/photo rollback, origin/body/service-area checks and estimate/photo-table-only writes. No provider requests or payments.');
  }finally{
   global.fetch=networkFetch;

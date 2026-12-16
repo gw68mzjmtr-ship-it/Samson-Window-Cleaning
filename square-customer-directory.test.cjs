@@ -82,7 +82,7 @@ test('signup notes preserve old text through sparse versioned update and replay 
 });
 
 test('note capacity conflicts and unverifiable updates preserve remote data without blind replacement',async()=>{
- const full=fixture({customers:[{...profile(),note:'x'.repeat(900)}]});await assert.rejects(()=>full.provider.appendSignupNote('customer-one',source,contact,'Selected service estimate.'),isReview('note_capacity'));assert.equal(writes(full).length,0);assert.equal(full.saved.get('customer-one').note.length,900);
+ const full=fixture({customers:[{...profile(),note:'x'.repeat(11900)}]});await assert.rejects(()=>full.provider.appendSignupNote('customer-one',source,contact,'Selected service estimate.'),isReview('note_capacity'));assert.equal(writes(full).length,0);assert.equal(full.saved.get('customer-one').note.length,11900);
  const conflict=fixture({customers:[profile()],throws:call=>{if(call.method==='PUT')throw Error('CONFLICT '+config.accessToken)}});await assert.rejects(()=>conflict.provider.appendSignupNote('customer-one',source,contact,'Selected service estimate.'),error=>generic.test(error.message)&&!error.message.includes(config.accessToken));assert.equal(conflict.saved.get('customer-one').note,'Existing owner note');
  const mismatch=fixture({customers:[profile()],alter:(call,value)=>call.method==='PUT'?{customer:{...value.customer,note:'overwritten'}}:value});await assert.rejects(()=>mismatch.provider.appendSignupNote('customer-one',source,contact,'Selected service estimate.'),isReview('note_changed'));assert.equal(writes(mismatch).length,1);
 });
@@ -90,4 +90,16 @@ test('note capacity conflicts and unverifiable updates preserve remote data with
 test('network and non-JSON failures remain generic and invalid source causes no requests',async()=>{
  const f=fixture();await assert.rejects(()=>f.provider.resolveCustomer('bad',contact),isReview('invalid_source'));assert.equal(f.calls.length,0);
  const p=new SquareCustomerDirectory(config,async()=>({ok:true,json:async()=>{throw Error('raw '+config.accessToken)}}),()=>now);await assert.rejects(()=>p.resolveCustomer(source,contact),error=>generic.test(error.message)&&!error.message.includes(config.accessToken));
+});
+
+test('freeform commercial addresses remain freeform without invented locality state or ZIP',async()=>{
+ const freeform={name:contact.name,email:contact.email,phone:contact.phone,businessName:contact.businessName,address:{address_line_1:'Sample HOA clubhouse, main entrance, Charlotte area',country:'US'}};
+ assert.deepEqual(SquareCustomerDirectory.normalizeContact(freeform).address,freeform.address);
+ const f=fixture();await f.provider.resolveCustomer(source,freeform);assert.deepEqual(writes(f)[0].body.address,freeform.address);assert(!('locality'in writes(f)[0].body.address));assert(!('postal_code'in writes(f)[0].body.address));
+ for(const address of [{country:'US'},{address_line_1:'Sample address',country:'CA'},{address_line_1:'Sample address',locality:'',country:'US'}])assert.throws(()=>SquareCustomerDirectory.normalizeContact({...freeform,address}),isReview('invalid_contact'));
+});
+
+test('long lead descriptions are retained within explicit local summary and cumulative note caps',async()=>{
+ const f=fixture({customers:[profile()]}),summary='Assessment details: '+'x'.repeat(5800);await f.provider.appendSignupNote('customer-one',source,contact,summary);const note=writes(f)[0].body.note;assert(note.includes(summary));assert(note.length>5900&&note.length<12000);
+ const tooLong=fixture({customers:[profile()]});await assert.rejects(()=>tooLong.provider.appendSignupNote('customer-one',source,contact,'x'.repeat(6001)),isReview('note_capacity'));assert.equal(writes(tooLong).length,0);
 });
