@@ -54,7 +54,7 @@ test('public-ready mode cannot let callback POST HEAD or other methods use the g
 
 test('owner onsite pages and launch API never become public through query parameters or the callback allowlist',async()=>{
  publicReady();
- for(const path of ['/storefront/onsite','/storefront/onsite/preview','/api/checkout/onsite','/api/checkout/onsite/launch']){
+ for(const path of ['/storefront/onsite','/storefront/onsite/preview','/storefront/onsite/reader-test','/api/checkout/reader-probe','/api/checkout/onsite','/api/checkout/onsite/launch']){
   assert.equal(routes.publicSiteRoute(path),false,path);
   for(const method of ['GET','POST']){const f=fixture(),response=await f.run(request(path+'?owner=1&check=ready',{method}));assertBasic(response);assert.deepEqual(f.calls.map(call=>call.kind),['owner-auth']);const owner=fixture(),allowed=await owner.run(request(path,{method,owner:true}));assert.equal(allowed.continued,true);assert.equal(allowed.headers.get('X-Robots-Tag'),'noindex, nofollow')}
  }
