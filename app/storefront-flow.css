@@ -19,6 +19,7 @@
 .commercialPlans .sfSignupSummaryAmount strong{font:800 46px/1 'Barlow Condensed',sans-serif;color:#fff;letter-spacing:-.5px}
 .commercialPlans .sfSignupSummaryAmount span{color:#b7c4cf;font-size:12px}
 .commercialPlans .sfSignupSummaryFine{font-size:12px;line-height:1.7;color:#afbdc9;margin:17px 0}
+.sfSignupBreakdown{margin:18px 0;font-size:13px;line-height:1.6}.sfSignupBreakdown>div{display:flex;justify-content:space-between;gap:20px;margin:10px 0}.sfSignupBreakdown dt{color:#bec9d3}.sfSignupBreakdown dd{margin:0;text-align:right;color:#fff;overflow-wrap:anywhere}
 .commercialPlans .sfSignupAction{display:flex;align-items:center;gap:14px;margin-top:20px}
 .commercialPlans .sfSignupAction>input{width:24px;height:24px;min-width:24px;min-height:24px;accent-color:#ef2436;margin:0}
 .commercialPlans .sfSignupAction>.bwPrimary{flex:1;min-width:0;display:flex;justify-content:center;align-items:center;gap:10px;border:1px solid #ef2436;border-radius:6px;background:#ef2436;color:white;min-height:52px;padding:16px;font-size:15px;font-weight:700}
