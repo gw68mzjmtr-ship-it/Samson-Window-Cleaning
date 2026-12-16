@@ -24,7 +24,7 @@
 .commercialPlans .sfSignupAction>input{width:24px;height:24px;min-width:24px;min-height:24px;accent-color:#ef2436;margin:0}
 .commercialPlans .sfSignupAction>.bwPrimary{flex:1;min-width:0;display:flex;justify-content:center;align-items:center;gap:10px;border:1px solid #ef2436;border-radius:6px;background:#ef2436;color:white;min-height:52px;padding:16px;font-size:15px;font-weight:700}
 .commercialPlans .sfSignupAction>.bwPrimary:disabled{opacity:.45;cursor:default}
-.commercialPlans .sfSignupConsentText{display:block;cursor:pointer;font-size:12px;line-height:1.7;color:#bec9d3;margin-top:13px}
+.commercialPlans .sfSignupConsentText{display:block;font-size:12px;line-height:1.7;color:#bec9d3;margin-top:13px}
 .commercialPlans .sfSignup .sfBillingReview[role="status"]{margin-bottom:0}
 @media(max-width:700px){.commercialPlans>.sfSignup{padding:25px 20px}.commercialPlans .cpSizeHeading h3{font-size:27px}.commercialPlans .sfSignupSummary{padding:21px 17px}.commercialPlans .sfSignupSummaryHeader{align-items:flex-start;gap:14px}.commercialPlans .sfSignupSummaryHeader h3{font-size:29px}.commercialPlans .sfSignupSummaryAmount strong{font-size:40px}}
 @media(max-width:430px){.commercialPlans>.sfSignup{padding:23px 15px;border-radius:10px}.commercialPlans .sfSignup .sfSignupSummary{padding:20px 13px}.commercialPlans .sfSignupSummaryHeader{gap:10px}.commercialPlans .sfSignupSummaryAmount strong{font-size:37px}.commercialPlans .sfSignupAction{gap:11px}.commercialPlans .sfSignupAction>.bwPrimary{font-size:14px;padding-inline:10px}.cpFlowPage .cpPageHeader{gap:12px}.cpFlowPage .cpPageHeader nav{max-width:150px}}

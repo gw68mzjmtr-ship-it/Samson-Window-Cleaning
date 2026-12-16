@@ -2,7 +2,6 @@
 import {useRef,useState,type FormEvent} from 'react';
 import {calculateCommercialQuote,storefrontPlans,schedules} from './commercial-pricing';
 import type {StorefrontSelection} from './storefront-model';
-import {useCheckoutApproval} from './checkout/useCheckoutApproval';
 import {StorefrontSignupFlow,canonicalStorefrontSelection,type StorefrontSignupPhoto} from './storefront-signup-flow';
 import {storefrontSignupContactText} from './storefront-signup-consent';
 import './storefront/enroll/enrollment.css';
@@ -52,22 +51,21 @@ export default function StorefrontSignup({selection,onLockChange}:{selection:Sto
   const sending=useRef(false),photoPreparation=useRef(false),savedResult=useRef(false);
   const selectedServices=canonicalStorefrontSelection(selection);
   const quote=calculateCommercialQuote(selectedServices.planIndex,selectedServices.scheduleIndex,selectedServices.quantities,selectedServices.cadence,selectedServices.ladder);
-  const [contactConsent,setContactConsent]=useCheckoutApproval(JSON.stringify({selection:selectedServices,customer,website,photos}));
 
   function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
-    if(sending.current||savedResult.current||photoPreparation.current||!contactConsent||!event.currentTarget.reportValidity())return;
+    if(sending.current||savedResult.current||photoPreparation.current||!event.currentTarget.reportValidity())return;
     void finishSignup();
   }
 
   async function finishSignup(){
-    if(sending.current||savedResult.current||photoPreparation.current||!contactConsent)return;
+    if(sending.current||savedResult.current||photoPreparation.current)return;
     sending.current=true;
     setBusy(true);
     onLockChange(true);
     setError('');
     try{
-      await flow.current!.submitDraft({customer,selection:selectedServices,contactConsent,website,photos},async body=>{
+      await flow.current!.submitDraft({customer,selection:selectedServices,contactConsent:true,website,photos},async body=>{
         const response=await fetch('/api/checkout/signup',{method:'POST',headers:{'Content-Type':'application/json'},body});
         const result=await response.json();
         if(!response.ok||!result.id)throw Error(result.error||'Your signup could not be confirmed. Please try again or contact Samson.');
@@ -89,8 +87,8 @@ export default function StorefrontSignup({selection,onLockChange}:{selection:Sto
     if(!files?.length||photoPreparation.current||sending.current||unconfirmed||savedResult.current)return;
     const selected=Array.from(files);
     if(selected.length+photos.length>3){setPhotoError('You can send up to three photos. Remove a photo before adding another.');return}
-    photoPreparation.current=true;setPreparingPhotos(true);setPhotoError('');setContactConsent(false);
-    try{const prepared:StorefrontPhoto[]=[];for(const file of selected)prepared.push(await preparePhoto(file));setPhotos(current=>[...current,...prepared]);setContactConsent(false)}
+    photoPreparation.current=true;setPreparingPhotos(true);setPhotoError('');
+    try{const prepared:StorefrontPhoto[]=[];for(const file of selected)prepared.push(await preparePhoto(file));setPhotos(current=>[...current,...prepared])}
     catch(failure){setPhotoError(failure instanceof Error?failure.message:'Your photos could not be prepared. Try again.')}
     finally{photoPreparation.current=false;setPreparingPhotos(false)}
   }
@@ -101,10 +99,10 @@ export default function StorefrontSignup({selection,onLockChange}:{selection:Sto
     {saved?<div className="sfBillingReview" role="status" tabIndex={-1} ref={savedNotice}><h3>Thank you. Your plan is awaiting review.</h3><p>Samson will be in touch within 24 hours to confirm your services and price. Once approved, you’ll receive your personalized agreement and secure Square payment link to set up automatic monthly billing.</p></div>:<form onSubmit={submit}>
       <fieldset className="sfPlanFields" disabled={busy||unconfirmed}>
         <legend className="cpSrOnly">Business and contact details</legend>
-        <label aria-hidden="true" style={{position:'absolute',left:-10000}}>Leave blank<input tabIndex={-1} autoComplete="off" value={website} onChange={event=>{setWebsite(event.target.value);setContactConsent(false)}}/></label>
+        <label aria-hidden="true" style={{position:'absolute',left:-10000}}>Leave blank<input tabIndex={-1} autoComplete="off" value={website} onChange={event=>setWebsite(event.target.value)}/></label>
         <div className="sfCustomerFields">{(Object.keys(customer) as (keyof typeof customer)[]).map(key=><label key={key}>
           {({businessName:'Business name',name:'Contact name',email:'Email',phone:'Phone',street:'Service address',city:'City',state:'State',zip:'ZIP code'})[key]}
-          <input required maxLength={key==='businessName'?160:200} type={key==='email'?'email':key==='phone'?'tel':'text'} autoComplete={({businessName:'organization',name:'name',email:'email',phone:'tel',street:'street-address',city:'address-level2',state:'address-level1',zip:'postal-code'})[key]} value={customer[key]} onChange={event=>{setCustomer({...customer,[key]:event.target.value});setContactConsent(false)}}/>
+          <input required maxLength={key==='businessName'?160:200} type={key==='email'?'email':key==='phone'?'tel':'text'} autoComplete={({businessName:'organization',name:'name',email:'email',phone:'tel',street:'street-address',city:'address-level2',state:'address-level1',zip:'postal-code'})[key]} value={customer[key]} onChange={event=>setCustomer({...customer,[key]:event.target.value})}/>
         </label>)}</div>
         <div className="sfPhotoUpload" role="group" aria-labelledby="storefront-photos-title">
           <p className="sfPhotoHeading" id="storefront-photos-title">Storefront photos <span>(optional, up to three)</span></p>
@@ -117,14 +115,14 @@ export default function StorefrontSignup({selection,onLockChange}:{selection:Sto
           <p className="sfPhotoFine">JPG, PNG or WebP. Photos are resized before upload and shared privately with Samson for your service review.</p>
           {preparingPhotos&&<p role="status">Preparing your photos…</p>}
           {photoError&&<p role="alert">{photoError}</p>}
-          {photos.length>0&&<ul className="sfPhotoList">{photos.map((photo,index)=><li key={index}><img src={'data:'+photo.mime+';base64,'+photo.base64} alt={'Storefront photo '+(index+1)}/><span>{photo.name}</span><button type="button" disabled={busy||preparingPhotos} onClick={()=>{setPhotos(current=>current.filter((_,photoIndex)=>photoIndex!==index));setContactConsent(false)}} aria-label={'Remove storefront photo '+(index+1)}>Remove</button></li>)}</ul>}
+          {photos.length>0&&<ul className="sfPhotoList">{photos.map((photo,index)=><li key={index}><img src={'data:'+photo.mime+';base64,'+photo.base64} alt={'Storefront photo '+(index+1)}/><span>{photo.name}</span><button type="button" disabled={busy||preparingPhotos} onClick={()=>setPhotos(current=>current.filter((_,photoIndex)=>photoIndex!==index))} aria-label={'Remove storefront photo '+(index+1)}>Remove</button></li>)}</ul>}
         </div>
         <section className="sfBillingReview sfSignupSummary" aria-labelledby="sf-signup-plan-title">
           <div className="sfSignupSummaryHeader"><div><p className="cpEyebrow">YOUR SELECTED SERVICES</p><h3 id="sf-signup-plan-title">{storefrontPlans[selection.planIndex].name} exterior{quote.count>0?' + interiors':''}</h3><p>{storefrontPlans[selection.planIndex].panels} · {schedules[selection.scheduleIndex].label}</p></div><p className="sfSignupSummaryAmount"><strong>{money(quote.monthly)}</strong><span>/ month</span></p></div>
           <dl className="sfSignupBreakdown"><div><dt>Exterior cleaning</dt><dd>{money(quote.exteriorMonthly)} / month</dd></div>{quote.count>0&&<><div><dt>Interior cleaning · {quote.count} {quote.count===1?'pane':'panes'}</dt><dd>{money(quote.interiorPerVisit)} / cleaning</dd></div><div><dt>Step ladder</dt><dd>{quote.ladderPerVisit>0?money(quote.ladderPerVisit)+' / interior cleaning':selectedServices.ladderChoice==='no'?'Not needed':'Technician to confirm'}</dd></div><div><dt>Interior frequency</dt><dd>{selectedServices.cadence==='once'?'Just this once':'Every visit'}</dd></div>{quote.recurringInterior>0&&<div><dt>Recurring interior cleaning</dt><dd>{money(quote.recurringInterior)} / month</dd></div>}{quote.oneTime>0&&<><div><dt>One-time interior add-on</dt><dd>{money(quote.oneTime)}</dd></div><div><dt>First full-month estimate</dt><dd>{money(quote.firstBill)}</dd></div></>}</>}</dl>
           <p className="sfSignupSummaryFine">Estimated selected services before tax. Samson confirms your initial charge and monthly price before you sign the Subscription and pay.{selectedServices.cadence==='every'&&selection.scheduleIndex===2?' Weekly interior cleaning is averaged over 52 visits per year.':''}</p>
-          <div className="sfSignupAction"><input id="sf-signup-contact-consent" type="checkbox" checked={contactConsent} aria-describedby="sf-signup-consent-caption" onChange={event=>setContactConsent(event.target.checked)}/><button className="bwPrimary" type="submit" disabled={!contactConsent||busy||preparingPhotos}>{busy?'Sending your request…':'Sign up for this plan'}</button></div>
-          <label className="sfSignupConsentText" id="sf-signup-consent-caption" htmlFor="sf-signup-contact-consent">{storefrontSignupContactText}</label>
+          <div className="sfSignupAction"><button className="bwPrimary" type="submit" aria-describedby="sf-signup-consent-caption" disabled={busy||preparingPhotos}>{busy?'Sending your request…':'Sign up for this plan'}</button></div>
+          <p className="sfSignupConsentText" id="sf-signup-consent-caption">{storefrontSignupContactText}</p>
         </section>
       </fieldset>
       {error&&<p role="alert">{error}</p>}
