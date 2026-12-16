@@ -19,7 +19,7 @@ test.before(()=>{process.env.SAMSON_SQUARE_CUSTOMER_SYNC='1'});
 test.after(()=>{if(previousSync===undefined)delete process.env.SAMSON_SQUARE_CUSTOMER_SYNC;else process.env.SAMSON_SQUARE_CUSTOMER_SYNC=previousSync});
 const customer={businessName:'Sample Shop',name:'Sample Owner',email:'sample@example.invalid',phone:'704-555-0100',street:'100 Fictional Street',city:'Charlotte',state:'North Carolina',zip:'28202'};
 function signup(reference=id,patch={}){
- const details=signupModel.prepareStorefrontSignup({requestKey:reference===id?'20e2780c-5cb7-42fb-bba2-e7d35e975253':reference===secondId?'39e2780c-5cb7-42fb-bba2-e7d35e975253':'49e2780c-5cb7-42fb-bba2-e7d35e975253',contactConsent:true,website:'',customer,selection:{kind:'storefront',planIndex:1,scheduleIndex:0,quantities:[0,0,0,0,0],cadence:'once',ladder:false,billingMode:'storefront-monthly',subscriptionConsent:false},...patch});
+ const details=signupModel.prepareStorefrontSignup({requestKey:reference===id?'20e2780c-5cb7-42fb-bba2-e7d35e975253':reference===secondId?'39e2780c-5cb7-42fb-bba2-e7d35e975253':'49e2780c-5cb7-42fb-bba2-e7d35e975253',contactConsent:true,website:'',customer,selection:{kind:'storefront',planIndex:1,scheduleIndex:0,quantities:[0,0,0,0],cadence:'once',ladder:false,billingMode:'storefront-monthly',subscriptionConsent:false},...patch});
  return {...details,id:reference,fingerprint:createHash('sha256').update(JSON.stringify(details)).digest('hex'),createdAt,status:'new'};
 }
 function database(records=[signup()]){

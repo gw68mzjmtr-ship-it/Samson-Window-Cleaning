@@ -4,13 +4,14 @@ import {sampleDateAvailable,isServiceClosureDay} from './residential/residential
 import type {BookingSnapshot} from './checkout/order-snapshot';
 import type {ResidentialOrderLine} from './residential/residential-integration';
 export const storefrontConsentVersion='storefront-monthly-2026-10-30-v1';
-export type StorefrontSelection={kind:'storefront';planIndex:number;scheduleIndex:number;quantities:number[];cadence:InteriorCadence;ladder:boolean;billingMode:'storefront-monthly';subscriptionConsent:boolean};
+export type StorefrontSelection={kind:'storefront';planIndex:number;scheduleIndex:number;quantities:number[];cadence:InteriorCadence;ladder:boolean;ladderChoice?:'yes'|'no'|'';billingMode:'storefront-monthly';subscriptionConsent:boolean};
 export function parseStorefrontSelection(input:unknown):StorefrontSelection{
  if(!input||typeof input!=='object')throw Error('Choose your storefront subscription.');
  const s=input as StorefrontSelection;
  if(s.kind!=='storefront'||s.billingMode!=='storefront-monthly'||typeof s.ladder!=='boolean'||typeof s.subscriptionConsent!=='boolean'||!Array.isArray(s.quantities))throw Error('Check your storefront options.');
  calculateCommercialQuote(s.planIndex,s.scheduleIndex,s.quantities,s.cadence,s.ladder);
- return {kind:'storefront',planIndex:s.planIndex,scheduleIndex:s.scheduleIndex,quantities:[...s.quantities],cadence:s.cadence,ladder:s.ladder,billingMode:'storefront-monthly',subscriptionConsent:s.subscriptionConsent};
+ if(s.ladderChoice!==undefined&&(!['yes','no',''].includes(s.ladderChoice)||s.ladder!==(s.ladderChoice==='yes')))throw Error('Review whether a step ladder is needed.');
+ return {kind:'storefront',planIndex:s.planIndex,scheduleIndex:s.scheduleIndex,quantities:[...s.quantities],cadence:s.cadence,ladder:s.ladder,...(s.ladderChoice===undefined?{}:{ladderChoice:s.ladderChoice}),billingMode:'storefront-monthly',subscriptionConsent:s.subscriptionConsent};
 }
 export function shiftStorefrontDays(date:string,days:number){const d=new Date(date+'T12:00:00Z');if(!Number.isFinite(d.getTime())||d.toISOString().slice(0,10)!==date)throw Error('Invalid date');d.setUTCDate(d.getUTCDate()+days);return d.toISOString().slice(0,10);}
 export function storefrontPeriodSlots(start:string,scheduleIndex:number){

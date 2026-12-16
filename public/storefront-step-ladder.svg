@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="220" height="240" viewBox="0 0 220 240" fill="none">
+  <defs>
+    <linearGradient id="rail" x1="67" y1="33" x2="149" y2="208" gradientUnits="userSpaceOnUse"><stop stop-color="#F0F5F7"/><stop offset=".38" stop-color="#A8BAC7"/><stop offset=".61" stop-color="#D6E0E6"/><stop offset="1" stop-color="#6D8494"/></linearGradient>
+    <linearGradient id="rear" x1="132" y1="44" x2="176" y2="210" gradientUnits="userSpaceOnUse"><stop stop-color="#B4C5D0"/><stop offset="1" stop-color="#647D8E"/></linearGradient>
+    <linearGradient id="step" x1="87" y1="77" x2="128" y2="91" gradientUnits="userSpaceOnUse"><stop stop-color="#F0F4F6"/><stop offset=".48" stop-color="#B6C8D4"/><stop offset="1" stop-color="#7F98A9"/></linearGradient>
+    <linearGradient id="top" x1="97" y1="32" x2="134" y2="54" gradientUnits="userSpaceOnUse"><stop stop-color="#FF5B62"/><stop offset=".48" stop-color="#E92A39"/><stop offset="1" stop-color="#A90E22"/></linearGradient>
+  </defs>
+  <ellipse cx="113" cy="222" rx="80" ry="9" fill="#061018" opacity=".4"/>
+  <!-- Fold-out rear frame and its stabilizing crossbar. -->
+  <path d="M122 44 143 43 183 212 170 215Z" fill="url(#rear)" stroke="#334C5D" stroke-width="2" stroke-linejoin="round"/>
+  <path d="m126 49 5 1 42 157-4 1Z" fill="#D6E1E8" opacity=".55"/>
+  <path d="m112 57 10-4 39 158-11 2Z" fill="#607D91" stroke="#344E60" stroke-width="2"/>
+  <path d="m144 181 28-4 2 9-28 5Z" fill="#9CB2C1" stroke="#3A5669" stroke-width="2"/>
+  <path d="m167 209 18-4 4 13-19 5Z" fill="#273C4A" stroke="#112736" stroke-width="2" stroke-linejoin="round"/>
+  <path d="m147 208 15-3 3 14-16 3Z" fill="#233846" stroke="#112736" stroke-width="2"/>
+  <!-- Wide climbing rails and four non-slip, fold-out treads. -->
+  <path d="m93 43 14 1-36 168-15-2Z" fill="url(#rail)" stroke="#3D5667" stroke-width="2" stroke-linejoin="round"/>
+  <path d="m96 51 4 1-33 151-4-1Z" fill="#F4F8FA" opacity=".78"/>
+  <path d="m126 44 14-1 14 169-15 1Z" fill="url(#rail)" stroke="#3D5667" stroke-width="2" stroke-linejoin="round"/>
+  <path d="m130 53 4-1 12 152-4 1Z" fill="#F3F7F9" opacity=".63"/>
+  <path d="m89 78 44-3 1 11-47 4Z" fill="url(#step)" stroke="#4C677A" stroke-width="2" stroke-linejoin="round"/>
+  <path d="m82 111 54-4 1 12-57 4Z" fill="url(#step)" stroke="#4C677A" stroke-width="2" stroke-linejoin="round"/>
+  <path d="m75 145 64-5 1 12-68 5Z" fill="url(#step)" stroke="#4C677A" stroke-width="2" stroke-linejoin="round"/>
+  <path d="m67 181 75-6 1 13-79 6Z" fill="url(#step)" stroke="#4C677A" stroke-width="2" stroke-linejoin="round"/>
+  <path d="m90 79 42-3M83 112l52-4m-59 38 62-5m-70 41 73-6" stroke="#EDF4F8" stroke-width="2"/>
+  <path d="m88 86 44-3m-51 36 54-4m-62 38 65-5m-73 42 76-6" stroke="#405F74" stroke-width="2" opacity=".8"/>
+  <!-- Locking spreader, rivets, red top tray, and protective feet. -->
+  <path d="m138 128 23 15 4-6-27-17Z" fill="#C6D3DD" stroke="#3E5B6F" stroke-width="2" stroke-linejoin="round"/>
+  <circle cx="139" cy="125" r="3" fill="#E5EEF3" stroke="#4D697B" stroke-width="1.5"/>
+  <circle cx="161" cy="139" r="3" fill="#E5EEF3" stroke="#4D697B" stroke-width="1.5"/>
+  <path d="m91 35 42-4 13 10-1 12-53 5-6-10Z" fill="url(#top)" stroke="#7E1625" stroke-width="2" stroke-linejoin="round"/>
+  <path d="m92 36 42-3 10 8-51 5-5-7Z" fill="#F64A55"/>
+  <path d="m96 40 34-3 5 4-37 3Z" fill="#A91F30" opacity=".85"/>
+  <path d="m92 48 51-5" stroke="#FF9397" stroke-width="2" opacity=".7"/>
+  <circle cx="100" cy="53" r="2" fill="#FFD2D3"/><circle cx="136" cy="49" r="2" fill="#FFD2D3"/>
+  <path d="m54 205 19 2-3 15-20-3Z" fill="#293F4E" stroke="#102735" stroke-width="2" stroke-linejoin="round"/>
+  <path d="m137 208 19-1 2 15-20 2Z" fill="#293F4E" stroke="#102735" stroke-width="2" stroke-linejoin="round"/>
+  <path d="m54 216 15 2m72 2 13-1m18-1 12-3" stroke="#577183" stroke-width="2"/>
+</svg>

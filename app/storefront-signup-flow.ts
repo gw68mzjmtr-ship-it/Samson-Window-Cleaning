@@ -1,4 +1,4 @@
-import {calculateCommercialQuote} from './commercial-pricing';
+import {calculateCommercialQuote,interiorPanes} from './commercial-pricing';
 import type {StorefrontSelection} from './storefront-model';
 import {storefrontSignupConsentVersion} from './storefront-signup-consent';
 
@@ -8,14 +8,15 @@ export type StorefrontSignupDraft={customer:StorefrontSignupCustomer;selection:S
 type Attempt={body:string;key:string};
 
 export function storefrontExteriorSelection(selection:StorefrontSelection):StorefrontSelection{
- calculateCommercialQuote(selection.planIndex,selection.scheduleIndex,[0,0,0,0,0],'once',false);
- return {kind:'storefront',planIndex:selection.planIndex,scheduleIndex:selection.scheduleIndex,quantities:[0,0,0,0,0],cadence:'once',ladder:false,billingMode:'storefront-monthly',subscriptionConsent:false};
+ const quantities=interiorPanes.map(()=>0);calculateCommercialQuote(selection.planIndex,selection.scheduleIndex,quantities,'once',false);
+ return {kind:'storefront',planIndex:selection.planIndex,scheduleIndex:selection.scheduleIndex,quantities,cadence:'once',ladder:false,...(selection.ladderChoice===undefined?{}:{ladderChoice:'' as const}),billingMode:'storefront-monthly',subscriptionConsent:false};
 }
 
 export function canonicalStorefrontSelection(selection:StorefrontSelection):StorefrontSelection{
  if(selection.kind!=='storefront'||selection.billingMode!=='storefront-monthly'||selection.subscriptionConsent!==false||typeof selection.ladder!=='boolean'||!Array.isArray(selection.quantities))throw Error('Review your selected services.');
  calculateCommercialQuote(selection.planIndex,selection.scheduleIndex,selection.quantities,selection.cadence,selection.ladder);
- return selection.quantities.some(Boolean)?{kind:'storefront',planIndex:selection.planIndex,scheduleIndex:selection.scheduleIndex,quantities:[...selection.quantities],cadence:selection.cadence,ladder:selection.ladder,billingMode:'storefront-monthly',subscriptionConsent:false}:storefrontExteriorSelection(selection);
+ if(selection.ladderChoice!==undefined&&(!['yes','no',''].includes(selection.ladderChoice)||selection.ladder!==(selection.ladderChoice==='yes')))throw Error('Review whether a step ladder is needed.');
+ return selection.quantities.some(Boolean)?{kind:'storefront',planIndex:selection.planIndex,scheduleIndex:selection.scheduleIndex,quantities:[...selection.quantities],cadence:selection.cadence,ladder:selection.ladder,...(selection.ladderChoice===undefined?{}:{ladderChoice:selection.ladderChoice}),billingMode:'storefront-monthly',subscriptionConsent:false}:storefrontExteriorSelection(selection);
 }
 
 function freezeDraft(input:StorefrontSignupDraft){

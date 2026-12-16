@@ -46,6 +46,8 @@ export function prepareStorefrontSignup(value:unknown):StorefrontSignupDetails{
   services.push(selection.quantities.map((quantity,index)=>quantity?interiorPanes[index].name+' interior panes × '+quantity:'').filter(Boolean).join('; '));
   services.push(selection.cadence==='every'?'Interior glass on every cleaning':'Interior glass on the first cleaning only');
   if(quote.ladderPerVisit)services.push('One $'+quote.ladderPerVisit+' ladder fee per selected interior cleaning');
+  else if(selection.ladderChoice==='no')services.push('Step ladder: customer selected No');
+  else services.push('Step ladder: not confirmed; technician will advise if needed. One $10 fee covers all windows; not included in this estimate.');
  }
  return {
   requestKey:input.requestKey.toLowerCase(),

@@ -26,13 +26,13 @@ const input={
  contactConsent:true,
  consentVersion:model.storefrontSignupConsentVersion,
  customer:{businessName:'Example Shop',name:'Sample Owner',email:'sample@example.invalid',phone:'2025550100',street:'123 Sample Street',city:'Concord',state:'North Carolina',zip:'28025'},
- selection:{kind:'storefront',planIndex:0,scheduleIndex:0,quantities:[0,0,0,0,0],cadence:'once',ladder:false,billingMode:'storefront-monthly',subscriptionConsent:false},
+ selection:{kind:'storefront',planIndex:0,scheduleIndex:0,quantities:[0,0,0,0],cadence:'once',ladder:false,billingMode:'storefront-monthly',subscriptionConsent:false},
 };
 
 for(let planIndex=0;planIndex<5;planIndex++){
  for(let scheduleIndex=0;scheduleIndex<3;scheduleIndex++){
   for(const cadence of ['once','every']){
-   const selection={...input.selection,planIndex,scheduleIndex,cadence,quantities:[2,1,3,0,1],ladder:true};
+   const selection={...input.selection,planIndex,scheduleIndex,cadence,quantities:[2,1,3,1],ladder:true};
    const details=model.prepareStorefrontSignup({...input,selection,firstEstimateCents:1,visits:[{date:'2027-01-04',period:'morning'}]});
    const quote=pricing.calculateCommercialQuote(planIndex,scheduleIndex,selection.quantities,cadence,true);
    assert.equal(details.estimate.monthlyCents,Math.round(quote.monthly*100));
@@ -47,6 +47,13 @@ for(let planIndex=0;planIndex<5;planIndex++){
  }
 }
 const normalized=model.prepareStorefrontSignup({...input,customer:{...input.customer,name:' Sample Owner ',email:' SAMPLE@EXAMPLE.INVALID '}});
+const unconfirmedLadder=model.prepareStorefrontSignup({...input,selection:{...input.selection,quantities:[1,0,0,0],ladderChoice:''}}),noLadder=model.prepareStorefrontSignup({...input,selection:{...input.selection,quantities:[1,0,0,0],ladderChoice:'no'}}),yesLadder=model.prepareStorefrontSignup({...input,selection:{...input.selection,quantities:[1,0,0,0],ladder:true,ladderChoice:'yes'}});
+assert.equal(unconfirmedLadder.estimate.firstEstimateCents,4400);assert.equal(noLadder.estimate.firstEstimateCents,4400);assert.equal(yesLadder.estimate.firstEstimateCents,5400);assert(unconfirmedLadder.estimate.services.some(line=>line.includes('not confirmed')&&line.includes('not included in this estimate')));assert(noLadder.estimate.services.includes('Step ladder: customer selected No'));assert(yesLadder.estimate.services.includes('One $10 ladder fee per selected interior cleaning'));assert.notEqual(JSON.stringify(unconfirmedLadder),JSON.stringify(noLadder));
+for(let index=0;index<4;index++){
+ const quantities=[0,0,0,0];quantities[index]=1;
+ const details=model.prepareStorefrontSignup({...input,selection:{...input.selection,quantities}});
+ assert.equal(details.estimate.oneTimeCents,[500,1000,1500,2500][index]);assert.equal(details.estimate.firstEstimateCents,3900+[500,1000,1500,2500][index]);assert(details.estimate.services.some(value=>value.includes(['Small','Regular','Large','Very large'][index]+' interior panes × 1')));
+}
 assert.equal(normalized.customer.name,'Sample Owner');
 assert.equal(normalized.customer.email,'sample@example.invalid');
 assert.equal(normalized.contactConsent,true);
@@ -57,7 +64,12 @@ for(const change of [
  {customer:{...input.customer,email:'bad-email'}},
  {selection:{...input.selection,subscriptionConsent:true}},
  {selection:{...input.selection,planIndex:999}},
- {selection:{...input.selection,quantities:[-1,0,0,0,0]}},
+ {selection:{...input.selection,quantities:[-1,0,0,0]}},
+ {selection:{...input.selection,quantities:[0,0,0,0,0]}},
+ {selection:{...input.selection,quantities:[0,1,0,0,0]}},
+ {selection:{...input.selection,quantities:[1,0,0,0],ladder:true,ladderChoice:'no'}},
+ {selection:{...input.selection,quantities:[1,0,0,0],ladder:false,ladderChoice:'yes'}},
+ {selection:{...input.selection,quantities:[1,0,0,0],ladder:true,ladderChoice:''}},
 ])assert.throws(()=>model.prepareStorefrontSignup({...input,...change}));
 
 (async()=>{
@@ -177,6 +189,7 @@ for(const change of [
    {...input,consentVersion:undefined},
    {...input,consentVersion:'storefront-contact-2026-12-11-v1'},
    {...input,selection:{...input.selection,subscriptionConsent:true}},
+    {...input,selection:{...input.selection,quantities:[0,1,0,0,0]}},
    {...input,customer:{...input.customer,zip:'99999'}},
    {...input,customer:{...input.customer,state:'SC'}},
    {...input,selection:{...input.selection,planIndex:1}},

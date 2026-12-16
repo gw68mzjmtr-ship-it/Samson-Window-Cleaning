@@ -1,7 +1,7 @@
 'use client';
 import {useState} from 'react';
 import {ArrowRight,Check,CalendarDays,ShieldCheck,Sparkles} from 'lucide-react';
-import {schedules,storefrontPlans,type InteriorCadence} from './commercial-pricing';
+import {schedules,storefrontPlans,interiorPanes,type InteriorCadence} from './commercial-pricing';
 import './commercial-plans.css';
 import './storefront-checkout.css';
 import './residential/residential.css';
@@ -14,7 +14,7 @@ const money=(value:number)=>value.toLocaleString('en-US',{style:'currency',curre
 export default function CommercialPlans(){
  const [locked,setLocked]=useState(false);
  const [plan,setPlan]=useState(0),[schedule,setSchedule]=useState(0);
- const [quantities,setQuantities]=useState([0,0,0,0,0]),[cadence,setCadence]=useState<InteriorCadence>('once'),[ladder,setLadder]=useState(false);
+ const [quantities,setQuantities]=useState(interiorPanes.map(()=>0)),[cadence,setCadence]=useState<InteriorCadence>('once'),[ladder,setLadder]=useState(false),[ladderChoice,setLadderChoice]=useState<'yes'|'no'|''>('');
  return <section id="pricing" className="commercialPlans" aria-labelledby="commercial-plans-title">
   <fieldset className="sfPlanFields" disabled={locked}>
    <legend className="cpSrOnly">Choose your storefront plan and optional interiors</legend>
@@ -40,9 +40,9 @@ export default function CommercialPlans(){
     </div>
    </article>)}</div>
    <p className="cpScopeNote">Starting prices before tax for accessible, ground-floor glass in maintenance condition. A standard panel is one separately framed piece up to approximately 3 × 7 ft. Oversize glass, heavy buildup, specialty access or more than 24 panels? <a href="/commercial-assessment">Request a custom quote <ArrowRight size={13}/></a></p>
-   <StorefrontInteriorMenu quantities={quantities} cadence={cadence} ladder={ladder} disabled={locked} onChange={choice=>{setQuantities(choice.quantities);setCadence(choice.cadence);setLadder(choice.ladder)}}/>
+   <StorefrontInteriorMenu quantities={quantities} cadence={cadence} ladder={ladder} ladderChoice={ladderChoice} disabled={locked} onChange={choice=>{setQuantities(choice.quantities);setCadence(choice.cadence);setLadder(choice.ladder);setLadderChoice(choice.ladderChoice??(choice.ladder?'yes':''))}}/>
   </fieldset>
-  <StorefrontSignup selection={{kind:'storefront',planIndex:plan,scheduleIndex:schedule,quantities,cadence,ladder,billingMode:'storefront-monthly',subscriptionConsent:false}} onLockChange={setLocked}/>
+  <StorefrontSignup selection={{kind:'storefront',planIndex:plan,scheduleIndex:schedule,quantities,cadence,ladder,ladderChoice,billingMode:'storefront-monthly',subscriptionConsent:false}} onLockChange={setLocked}/>
   <div className="cpBottomLine"><ShieldCheck size={19}/><p>A clean first impression, on repeat.<span>Samson confirms your scope and price before you sign an agreement and pay. We arrange your cleaning directly with you.</span></p></div>
  </section>;
 }

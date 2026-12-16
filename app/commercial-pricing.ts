@@ -11,11 +11,10 @@ export const storefrontPlans = [
   {name:'XL', panels:'21–24 panels', description:'Wide storefront or multiple entrances', prices:[89,260,560], photo:98},
 ] as const;
 export const interiorPanes = [
-  {name:'Small', price:10, example:'Small square window', area:'Up to 6 sq ft', width:34, height:42},
-  {name:'Medium', price:15, example:'Larger square window', area:'Over 6–12 sq ft', width:48, height:48},
-  {name:'Regular', price:25, example:'Single glass door', area:'Over 12–21 sq ft', width:38, height:74},
-  {name:'Large', price:35, example:'Large window', area:'Over 21–35 sq ft', width:64, height:65},
-  {name:'Very large', price:50, example:'Extra large window', area:'Over 35–50 sq ft', width:82, height:72},
+  {name:'Small', price:5, example:'Small square window', area:'Up to 6 sq ft', width:34, height:42},
+  {name:'Regular', price:10, example:'Standard window or glass door', area:'Over 6–21 sq ft', width:38, height:74},
+  {name:'Large', price:15, example:'Large window', area:'Over 21–35 sq ft', width:64, height:65},
+  {name:'Very large', price:25, example:'Extra large window', area:'Over 35–50 sq ft', width:82, height:72},
 ] as const;
 export type InteriorCadence = 'once' | 'every';
 export const storefrontLadderFee = 10;
