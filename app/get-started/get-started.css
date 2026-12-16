@@ -1,0 +1,37 @@
+.gsPage{min-height:100svh;display:flex;flex-direction:column;background:#08090a;color:#fff}
+.gsHeader{background:#050607;border-bottom:1px solid #292b2e}
+.gsHeaderInner{width:min(1160px,calc(100% - 48px));min-height:110px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.gsBrand{display:block;flex-shrink:0;border-radius:3px}
+.gsBrand img{display:block;width:240px;height:74px;object-fit:cover;object-position:center}
+.gsBack{min-height:44px;display:inline-flex;align-items:center;gap:9px;padding:10px 0;color:#d1d1d4;font-family:var(--samson-ui-font,Arial,sans-serif);font-size:14px;font-weight:700;white-space:nowrap}
+.gsBack:hover{color:#fff}
+.gsMain{width:min(1160px,calc(100% - 48px));margin:0 auto;padding:54px 0 60px;flex:1}
+.gsIntro{margin-bottom:31px;max-width:850px}
+.gsEyebrow{margin:0 0 15px;color:#f13a42;font-family:var(--samson-ui-font,Arial,sans-serif);font-size:12px;font-weight:800;letter-spacing:2px}
+.gsIntro h1{margin:0;font-family:var(--samson-display-font,Impact,sans-serif);font-size:clamp(38px,5.2vw,62px);font-weight:400;line-height:1.12;letter-spacing:.005em;text-transform:uppercase;text-wrap:balance}
+.gsIntro>p:last-child{margin:17px 0 0;color:#bfc0c4;font-size:16px;line-height:1.7}
+.gsFieldset{border:0;padding:0;margin:0;min-width:0}
+.gsGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.gsOption{position:relative;min-width:0;display:flex}
+.gsRadio{position:absolute;z-index:2;top:19px;right:19px;width:23px;height:23px;margin:0;accent-color:#ed2433;cursor:pointer;box-shadow:0 0 0 5px rgba(0,0,0,.6);border-radius:50%}
+.gsCard{width:100%;display:flex;flex-direction:column;background:#141618;border:2px solid #33363b;border-radius:8px;overflow:hidden;cursor:pointer;transition:border-color .15s ease,background .15s ease}
+.gsCard:hover{border-color:#74777e;background:#191b1f}
+.gsCard[data-selected=true]{border-color:#ed2433;background:#1a1315}
+.gsImage{display:block;aspect-ratio:16/10;overflow:hidden;background:#22272c;border-bottom:1px solid #303338}
+.gsImage img{display:block;width:100%;height:100%;object-fit:cover}
+.gsCardBody{display:flex;flex-direction:column;align-items:flex-start;gap:12px;padding:23px 23px 27px;flex:1}
+.gsCardTag{color:#f2434b;font-family:var(--samson-ui-font,Arial,sans-serif);font-size:11px;line-height:1.4;font-weight:800;letter-spacing:1.1px}
+.gsCardTitle{font-family:var(--samson-display-font,Impact,sans-serif);font-size:30px;font-weight:400;line-height:1.2;letter-spacing:.005em;text-wrap:balance}
+.gsCardDescription{color:#bdc0c5;font-size:14px;line-height:1.7}
+.gsContinue{margin-top:24px}
+.gsContinue p{margin:0 0 13px;color:#b5b7bd;font-size:13px;line-height:1.6;text-align:center}
+.gsNext{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;min-height:57px;padding:16px 24px;border:1px solid #ed2433;border-radius:5px;background:#ed2433;color:#fff;font-family:var(--samson-ui-font,Arial,sans-serif);font-size:17px;line-height:1.3;font-weight:800;letter-spacing:.35px}
+.gsNext:hover:not(:disabled){background:#cc1928;border-color:#cc1928}
+.gsNext:disabled{background:#292b30;border-color:#3b3e44;color:#92969f;cursor:not-allowed}
+.gsRadio:focus-visible+.gsCard,.gsNext:focus-visible,.gsBrand:focus-visible,.gsBack:focus-visible,.gsFooter a:focus-visible{outline:3px solid #ffcd46;outline-offset:5px}
+.gsFooter{display:flex;justify-content:center;flex-wrap:wrap;align-items:center;gap:12px 24px;padding:24px;border-top:1px solid #292b2e;color:#969ba3;font-size:12px;line-height:1.6}
+.gsFooter a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-underline-offset:3px}
+.gsSrOnly{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(max-width:900px){.gsGrid{grid-template-columns:1fr;gap:20px}.gsCard{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}.gsImage{aspect-ratio:auto;min-height:230px;border-bottom:0;border-right:1px solid #303338}.gsCardBody{padding:26px}.gsRadio{top:20px;right:20px}.gsCardTitle{padding-right:28px}.gsIntro{max-width:680px}.gsMain{max-width:760px}.gsNext{min-height:58px}}
+@media(max-width:600px){.gsHeaderInner,.gsMain{width:calc(100% - 32px)}.gsHeaderInner{min-height:82px;gap:12px}.gsBrand img{width:155px;height:48px}.gsBack{font-size:12px;gap:6px}.gsBack span{display:none}.gsMain{padding:36px 0 40px}.gsIntro{margin-bottom:25px}.gsEyebrow{font-size:11px;margin-bottom:12px}.gsIntro h1{font-size:clamp(36px,10.5vw,49px)}.gsIntro>p:last-child{font-size:14px;line-height:1.65;margin-top:14px}.gsGrid{gap:17px}.gsCard{display:flex}.gsImage{aspect-ratio:16/9;min-height:0;border-right:0;border-bottom:1px solid #303338}.gsCardBody{padding:21px 20px 24px;gap:10px}.gsCardTitle{padding-right:0;font-size:29px}.gsCardDescription{font-size:14px}.gsRadio{top:17px;right:17px}.gsContinue{margin-top:23px}.gsNext{min-height:56px}.gsFooter{padding:16px;gap:0 20px;font-size:11px}}
+@media(prefers-reduced-motion:reduce){.gsCard{transition:none}}

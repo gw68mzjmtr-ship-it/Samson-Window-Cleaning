@@ -100,7 +100,7 @@ const scrollVideos=(direction:-1|1)=>{
   rail.scrollBy({left:direction*distance,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 };
 useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflow;document.body.style.overflow='hidden';const onEscape=(event:KeyboardEvent)=>{if(event.key==='Escape')setActiveVideo(null)};window.addEventListener('keydown',onEscape);return()=>{document.body.style.overflow=previous;window.removeEventListener('keydown',onEscape)}},[activeVideo]);return <>
-<header className="mockHeader"><a className="mockLogo" href="#home"><img src="/samson-approved-logo.png" alt="Samson Professional Window Cleaning"/></a><nav className={open?'mockNav open':'mockNav'}><a className="active" href="#home" onClick={()=>setOpen(false)}>Home</a><a href="/residential-estimate" onClick={()=>setOpen(false)}>Residential</a><a href="/storefront-pricing" onClick={()=>setOpen(false)}>Storefronts</a><a href="/commercial-assessment" onClick={()=>setOpen(false)}>Commercial</a><a href="#work" onClick={()=>setOpen(false)}>Our Work</a><a href="#about" onClick={()=>setOpen(false)}>About</a></nav><a href="/storefront-pricing" className="mockRedBtn mockHeaderCta">Explore Subscriptions <ArrowRight size={18}/></a><button aria-label="Toggle menu" className="mockMenu" onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button></header>
+<header className="mockHeader"><a className="mockLogo" href="#home"><img src="/samson-approved-logo.png" alt="Samson Professional Window Cleaning"/></a><nav className={open?'mockNav open':'mockNav'}><a className="active" href="#home" onClick={()=>setOpen(false)}>Home</a><a href="/residential-estimate" onClick={()=>setOpen(false)}>Residential</a><a href="/storefront-pricing" onClick={()=>setOpen(false)}>Storefronts</a><a href="/commercial-assessment" onClick={()=>setOpen(false)}>Commercial</a><a href="#work" onClick={()=>setOpen(false)}>Our Work</a><a href="#about" onClick={()=>setOpen(false)}>About</a></nav><a href="/get-started" className="mockRedBtn mockHeaderCta">Explore Subscriptions <ArrowRight size={18}/></a><button aria-label="Toggle menu" className="mockMenu" onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button></header>
 <main id="home">
 <section className="mockHero mockHeroPhoto">
   <img className="mockHeroPhotoImage" src="/Professional%20Window%20Cleaner%20at%20Work.png" alt="Samson technician cleaning commercial glass with a water-fed pole" fetchPriority="high" />
@@ -115,7 +115,7 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
       <span><Star/>4.9-Star<br/>Google Rating</span>
     </div>
     <div className="mockButtons">
-      <a href="/storefront-pricing" className="mockRedBtn">Storefront Subscriptions <ArrowRight size={19}/></a>
+      <a href="/get-started" className="mockRedBtn">Explore Subscriptions <ArrowRight size={19}/></a>
       <a href="/residential-estimate" className="mockOutlineBtn">Free Residential Estimate <ArrowRight size={17}/></a>
     </div>
   </div>
