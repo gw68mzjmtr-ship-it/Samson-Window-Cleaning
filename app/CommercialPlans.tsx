@@ -9,9 +9,10 @@ import './booking/walkthrough/walkthrough.css';
 import './storefront-flow.css';
 import StorefrontSignup from './StorefrontSignup';
 import StorefrontInteriorMenu from './StorefrontInteriorMenu';
+import type {StorefrontSignup as SavedStorefrontSignup} from './storefront-signup-model';
 const money=(value:number)=>value.toLocaleString('en-US',{style:'currency',currency:'USD',maximumFractionDigits:Number.isInteger(value)?0:2});
 
-export default function CommercialPlans(){
+export default function CommercialPlans({onsite=false,onSignupSaved}:{onsite?:boolean;onSignupSaved?:(signup:SavedStorefrontSignup)=>void}={}){
  const [locked,setLocked]=useState(false);
  const [plan,setPlan]=useState(0),[schedule,setSchedule]=useState(0);
  const [quantities,setQuantities]=useState(interiorPanes.map(()=>0)),[cadence,setCadence]=useState<InteriorCadence>('once'),[ladder,setLadder]=useState(false),[ladderChoice,setLadderChoice]=useState<'yes'|'no'|''>('');
@@ -42,7 +43,7 @@ export default function CommercialPlans(){
    <p className="cpScopeNote">Starting prices before tax for accessible, ground-floor glass in maintenance condition. A standard panel is one separately framed piece up to approximately 3 × 7 ft. Oversize glass, heavy buildup, specialty access or more than 24 panels? <a href="/commercial-assessment">Request a custom quote <ArrowRight size={13}/></a></p>
    <StorefrontInteriorMenu quantities={quantities} cadence={cadence} ladder={ladder} ladderChoice={ladderChoice} disabled={locked} onChange={choice=>{setQuantities(choice.quantities);setCadence(choice.cadence);setLadder(choice.ladder);setLadderChoice(choice.ladderChoice??(choice.ladder?'yes':''))}}/>
   </fieldset>
-  <StorefrontSignup selection={{kind:'storefront',planIndex:plan,scheduleIndex:schedule,quantities,cadence,ladder,ladderChoice,billingMode:'storefront-monthly',subscriptionConsent:false}} onLockChange={setLocked}/>
+  <StorefrontSignup selection={{kind:'storefront',planIndex:plan,scheduleIndex:schedule,quantities,cadence,ladder,ladderChoice,billingMode:'storefront-monthly',subscriptionConsent:false}} onLockChange={setLocked} onsite={onsite} onSaved={onSignupSaved}/>
   <div className="cpBottomLine"><ShieldCheck size={19}/><p>A clean first impression, on repeat.<span>Samson confirms your scope and price before you sign an agreement and pay. We arrange your cleaning directly with you.</span></p></div>
  </section>;
 }

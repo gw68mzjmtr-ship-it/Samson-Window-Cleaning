@@ -19,13 +19,16 @@ function base(status='signed'){
  return {id,signupId,planHash:plan.hash,plan:structuredClone(plan),customer:{name:'Example Owner',businessName:'Example Shop',email:'customer@example.invalid',phone:'704-555-0100',street:'100 Fictional Street',city:'Charlotte',state:'North Carolina',zip:'28202'},status,createdAt:'2026-12-11T20:00:00Z',approvedAt:'2026-12-11T20:00:00Z',paymentReference:squareModule.enrollmentPaymentReference(id),...(status==='approved'?{}:{signed:{signerName:'Example Owner',acceptedAt:'2026-12-11T20:01:00Z',planHash:plan.hash,electronicConsent:true,automaticBillingConsent:true}})};
 }
 function fixture(record=base(),hooks={}){
- let saved=structuredClone(record),lockTail=Promise.resolve();const snapshots=[],calls=[];
+ let saved=structuredClone(record),lockTail=Promise.resolve();const snapshots=[],calls=[],ledger=new Map();
  const sql=async(strings,...values)=>{
   const query=strings.join('?');calls.push({method:'database-read',query,values});
   if(query.includes("record->>'paymentReference'"))return hooks.referenceRows??[{id}];
   if(query.includes("status IN ('processing','setup_review')"))return ['processing','setup_review'].includes(saved.status)&&saved.paymentId?[{id}]:[];
+  if(query.startsWith('SELECT environment,merchant_id,payment_id,order_id,proof FROM samson_enrollment_initial_payments'))return ledger.has(values[0])?[structuredClone(ledger.get(values[0]))]:[];
+  if(query.startsWith('INSERT INTO samson_enrollment_initial_payments')){const [enrollmentId,environment,merchant_id,payment_id,order_id,proof]=values;assert(!ledger.has(enrollmentId));ledger.set(enrollmentId,{environment,merchant_id,payment_id,order_id,proof});return []}
   throw Error('Unexpected mock database read');
  };
+ sql.json=value=>structuredClone(value);
  store.readEnrollment=async expected=>{assert.equal(expected,id);return structuredClone(saved)};
  store.saveEnrollment=async value=>{saved=structuredClone(value);snapshots.push(structuredClone(value))};
  store.withSignupLock=async(expected,action)=>{assert.equal(expected,signupId);const current=lockTail.then(()=>action(sql));lockTail=current.catch(()=>{});return current};
@@ -38,7 +41,7 @@ function fixture(record=base(),hooks={}){
   createCustomer:async(enrollmentId,customer)=>{calls.push({method:'customer',enrollmentId,customer});return 'customer-private'},
   authorizeSignupCustomer:async(enrollmentId,customerId,customer)=>{calls.push({method:'authorize-mapping',enrollmentId,customerId,customer});if(hooks.authorizeMapping)await hooks.authorizeMapping()},
   createInitialPayment:async(enrollmentId,token,customerId,amount)=>{calls.push({method:'initial',enrollmentId,customerId,amount});assert.equal(token,sourceToken);if(hooks.initial)return hooks.initial();return {id:'payment-private',receipt_url:'https://squareup.com/receipt/preview/payment-private'}},
-  verifyPayment:async(enrollmentId,paymentId,customerId,amount)=>{calls.push({method:'verify-payment',enrollmentId,paymentId,customerId,amount});if(hooks.verifyPayment)return hooks.verifyPayment({paymentId});return {id:paymentId,receipt_url:'https://squareup.com/receipt/preview/'+paymentId}},
+  verifyPayment:async(enrollmentId,paymentId,customerId,amount)=>{calls.push({method:'verify-payment',enrollmentId,paymentId,customerId,amount});if(hooks.verifyPayment)return hooks.verifyPayment({paymentId});return {id:paymentId,order_id:'order-'+paymentId,receipt_url:'https://squareup.com/receipt/preview/'+paymentId}},
   createCard:async(enrollmentId,paymentId,customerId,name,amount)=>{calls.push({method:'card',enrollmentId,paymentId,customerId,name,amount});if(hooks.card)return hooks.card();return 'ccof:card-private'},
   createPlan:async enrollmentId=>{calls.push({method:'plan',enrollmentId});return 'catalog-plan-private'},
   createMonthlyVariation:async(amount,planId)=>{calls.push({method:'variation',amount,planId});return 'catalog-variation-private'},

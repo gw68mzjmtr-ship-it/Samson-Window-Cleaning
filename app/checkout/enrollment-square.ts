@@ -3,7 +3,7 @@ import {liveSquareConfig} from './square';
 
 export type EnrollmentSquareConfig={accessToken:string;locationId:string;merchantId:string;applicationId?:string;sandbox?:boolean};
 export type EnrollmentSquareCustomer={name:string;email:string;phone:string;businessName?:string;street?:string;city?:string;state?:string;zip?:string};
-export type EnrollmentSquarePayment={id:string;status:string;source_type:string;location_id:string;customer_id:string;reference_id:string;amount_money:{amount:number;currency:string};created_at:string;refunded_money?:{amount?:number;currency?:string};total_money?:{amount:number;currency:string};card_details:{status:string;entry_method:string;card:{fingerprint:string;card_type?:string}};receipt_url?:string};
+export type EnrollmentSquarePayment={id:string;order_id?:string;status:string;source_type:string;location_id:string;customer_id:string;reference_id:string;amount_money:{amount:number;currency:string};created_at:string;refunded_money?:{amount?:number;currency?:string};total_money?:{amount:number;currency:string};card_details:{status:string;entry_method:string;card:{fingerprint:string;card_type?:string}};application_details?:{application_id?:string;square_product?:string};receipt_url?:string};
 export type EnrollmentSubscriptionDetails={customerId:string;cardId:string;variationId:string;startDate:string;monthlyCents:number};
 export type EnrollmentSquareSubscription={id:string;location_id:string;customer_id:string;card_id:string;plan_variation_id:string;start_date:string;timezone:string;status:string;price_override_money?:{amount:number;currency:string};tax_percentage?:string;monthly_billing_anchor_date?:number;invoice_ids?:string[];canceled_date?:string};
 type Wire=Record<string,any>;
@@ -20,6 +20,7 @@ const pathId=(id:string)=>encodeURIComponent(requireId(id));
 const text=(value:unknown,max=200)=>{if(typeof value!=='string'||!value.trim()||value.length>max||/[\r\n\x00-\x1f]/.test(value))throw problem();return value.trim()};
 const cents=(value:unknown,expected:number)=>!!value&&typeof value==='object'&&(value as Wire).amount===expected&&(value as Wire).currency==='USD';
 const sameEmail=(a:unknown,b:string)=>typeof a==='string'&&a.toLowerCase()===b.toLowerCase();
+function regularCardToken(value:string){if(typeof value!=='string'||value.length>2000||!/^cnon:[A-Za-z0-9_:/+=.\-]+$/.test(value))throw problem();return value}
 function easternDate(now:number){const p=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now),v=(type:string)=>p.find(part=>part.type===type)?.value;return v('year')+'-'+v('month')+'-'+v('day')}
 function requireEnrollmentStart(startDate:string){
  if(typeof startDate!=='string'||!/^\d{4}-\d{2}-01$/.test(startDate)||!Number.isFinite(Date.parse(startDate+'T00:00:00Z'))||new Date(startDate+'T00:00:00Z').toISOString().slice(0,10)!==startDate)throw problem();
@@ -45,7 +46,8 @@ export class EnrollmentSquare{
   }catch{throw problem()}
  }
  private async request(endpoint:string,body?:object):Promise<Wire>{
-  if(!this.config.accessToken||!this.config.locationId||!this.config.merchantId||!(body?['customers','cards','payments','catalog/object','subscriptions','subscriptions/search'].includes(endpoint):/^(?:locations|customers|cards|payments|subscriptions|catalog\/object)\/[A-Za-z0-9_%:\-]+$/.test(endpoint)))throw problem();
+  const boundedCardsQuery=/^cards\?customer_id=[A-Za-z0-9_%\-]{1,576}&reference_id=ENROLL-[a-f0-9]{32}&include_disabled=true$/.test(endpoint);
+  if(!this.config.accessToken||!this.config.locationId||!this.config.merchantId||!(body?['customers','cards','payments','catalog/object','subscriptions','subscriptions/search'].includes(endpoint):boundedCardsQuery||/^(?:locations|customers|cards|payments|subscriptions|catalog\/object)\/[A-Za-z0-9_%:\-]+$/.test(endpoint)))throw problem();
   try{
    const response=await this.transport((this.config.sandbox?'https://connect.squareupsandbox.com':'https://connect.squareup.com')+'/v2/'+endpoint,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+this.config.accessToken,'Square-Version':'2026-11-18','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined,cache:'no-store',signal:AbortSignal.timeout(25000)}),value=await response.json();
    if(!response.ok||!value||typeof value!=='object'||Array.isArray(value)||(value.errors&&(!Array.isArray(value.errors)||value.errors.length)))throw problem();
@@ -102,6 +104,42 @@ export class EnrollmentSquare{
   if(!card?.id)throw problem();const verified=await this.card(requireId(card.id));
   if(!verified.id.startsWith('ccof:')||verified.customer_id!==customerId||verified.reference_id!==enrollmentSquareReference(id)||verified.enabled!==true||verified.fingerprint!==payment.card_details.card.fingerprint)throw problem();
   return verified.id as string;
+ }
+ /** A fresh ordinary-card STORE token is independent of the initial payment. */
+ async createRecurringCard(id:string,sourceId:string,customerId:string,name:string){
+  requireEnrollment(id);requireId(customerId);regularCardToken(sourceId);text(name);await this.confirmLocation();await this.ownedCustomer(id,customerId);
+  const card=(await this.request('cards',{idempotency_key:enrollmentSquareKey('stored-recurring-card',id),source_id:sourceId,card:{customer_id:customerId,cardholder_name:name.trim(),reference_id:enrollmentSquareReference(id)}})).card;
+  if(!card?.id)throw problem();return (await this.verifyRecurringCard(id,customerId,requireId(card.id))).id as string;
+ }
+ async verifyRecurringCard(id:string,customerId:string,cardId:string){
+  requireEnrollment(id);requireId(customerId);requireId(cardId);if(!cardId.startsWith('ccof:'))throw problem();
+  await this.confirmLocation();await this.ownedCustomer(id,customerId);const card=await this.card(cardId);
+  if(card.customer_id!==customerId||card.reference_id!==enrollmentSquareReference(id)||card.enabled!==true||(card.merchant_id!==undefined&&card.merchant_id!==this.config.merchantId))throw problem();
+  return card;
+ }
+ /** Ambiguous storage is reconciled with reads; it never reissues CreateCard. */
+ async recoverRecurringCard(id:string,customerId:string){
+  requireEnrollment(id);requireId(customerId);await this.confirmLocation();await this.ownedCustomer(id,customerId);
+  const reference=enrollmentSquareReference(id),result=await this.request('cards?customer_id='+encodeURIComponent(customerId)+'&reference_id='+reference+'&include_disabled=true');
+  if((result.cursor!=null&&result.cursor!=='')||!Array.isArray(result.cards)||result.cards.length!==1)throw problem();
+  const card=result.cards[0];
+  if(!card||card.customer_id!==customerId||card.reference_id!==reference||card.enabled!==true||(card.merchant_id!==undefined&&card.merchant_id!==this.config.merchantId))throw problem();
+  return (await this.verifyRecurringCard(id,customerId,requireId(card.id))).id as string;
+ }
+ /** Verifies this application's initial API payment, without inferring wallet brand. */
+ async verifyWalletPayment(id:string,paymentId:string,customerId:string,amount:number){
+  requireEnrollment(id);requireMoney(amount);requireId(customerId);if(!this.config.applicationId)throw problem();
+  await this.confirmLocation();await this.ownedCustomer(id,customerId);const payment=await this.payment(paymentId);
+  if(payment.status!=='COMPLETED'||payment.source_type!=='CARD'||payment.location_id!==this.config.locationId||payment.customer_id!==customerId||payment.reference_id!==enrollmentSquareReference(id)||payment.application_details?.application_id!==this.config.applicationId||!cents(payment.amount_money,amount)||!cents(payment.total_money,amount)||(payment.refunded_money!==undefined&&!cents(payment.refunded_money,0))||payment.card_details?.status!=='CAPTURED'||payment.card_details.entry_method!=='KEYED'||!Number.isFinite(Date.parse(payment.created_at)))throw problem();
+  if(payment.receipt_url){try{const url=new URL(payment.receipt_url);if(url.protocol!=='https:'||!['squareup.com',...(this.config.sandbox?['squareupsandbox.com']:[])].includes(url.hostname)||url.username||url.password)throw problem()}catch{throw problem()}}
+  return payment;
+ }
+ async createWalletInitialPayment(id:string,sourceId:string,customerId:string,amount:number,verificationToken?:string){
+  requireEnrollment(id);requireMoney(amount);requireId(customerId);regularCardToken(sourceId);if(!this.config.applicationId)throw problem();
+  if(verificationToken!==undefined&&(typeof verificationToken!=='string'||!verificationToken||verificationToken.length>16384||/[^A-Za-z0-9_:/+=.\-]/.test(verificationToken)))throw problem();
+  await this.confirmLocation();const customer=await this.ownedCustomer(id,customerId);
+  const payment=(await this.request('payments',{idempotency_key:enrollmentSquareKey('initial-payment',id),source_id:sourceId,customer_id:customerId,amount_money:{amount,currency:'USD'},location_id:this.config.locationId,reference_id:enrollmentSquareReference(id),autocomplete:true,buyer_email_address:customer.email_address,customer_details:{customer_initiated:true,seller_keyed_in:false},note:'Samson approved initial storefront service. Recurring billing starts separately on the agreed future date.',...(verificationToken!==undefined?{verification_token:verificationToken}:{})})).payment;
+  if(!payment?.id)throw problem();return this.verifyWalletPayment(id,requireId(payment.id),customerId,amount);
  }
  async createPlan(id:string){
   requireEnrollment(id);await this.confirmLocation();

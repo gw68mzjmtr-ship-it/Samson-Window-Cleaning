@@ -4,6 +4,7 @@ import {calculateCommercialQuote,storefrontPlans,schedules} from './commercial-p
 import type {StorefrontSelection} from './storefront-model';
 import {StorefrontSignupFlow,canonicalStorefrontSelection,type StorefrontSignupPhoto} from './storefront-signup-flow';
 import {storefrontSignupContactText} from './storefront-signup-consent';
+import type {StorefrontSignup as SavedStorefrontSignup} from './storefront-signup-model';
 import './storefront/enroll/enrollment.css';
 
 const money=(amount:number)=>amount.toLocaleString('en-US',{style:'currency',currency:'USD'});
@@ -35,7 +36,7 @@ async function preparePhoto(file:File):Promise<StorefrontPhoto>{
   }finally{bitmap.close()}
 }
 
-export default function StorefrontSignup({selection,onLockChange}:{selection:StorefrontSelection;onLockChange:(locked:boolean)=>void}){
+export default function StorefrontSignup({selection,onLockChange,onsite=false,onSaved}:{selection:StorefrontSelection;onLockChange:(locked:boolean)=>void;onsite?:boolean;onSaved?:(signup:SavedStorefrontSignup)=>void}){
   const [customer,setCustomer]=useState({businessName:'',name:'',email:'',phone:'',street:'',city:'',state:'North Carolina',zip:''});
   const [website,setWebsite]=useState('');
   const [busy,setBusy]=useState(false);
@@ -65,13 +66,16 @@ export default function StorefrontSignup({selection,onLockChange}:{selection:Sto
     onLockChange(true);
     setError('');
     try{
+      let onsiteSignup:SavedStorefrontSignup|undefined;
       await flow.current!.submitDraft({customer,selection:selectedServices,contactConsent:true,website,photos},async body=>{
-        const response=await fetch('/api/checkout/signup',{method:'POST',headers:{'Content-Type':'application/json'},body});
+        const response=await fetch(onsite?'/api/checkout/onsite':'/api/checkout/signup',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:onsite?JSON.stringify({...JSON.parse(body),action:'signup'}):body});
         const result=await response.json();
         if(!response.ok||!result.id)throw Error(result.error||'Your signup could not be confirmed. Please try again or contact Samson.');
+        if(onsite){if(result.signup?.id!==result.id||!result.signup?.estimate)throw Error('The saved on-site request needs review.');onsiteSignup=result.signup}
         return result.id;
       });
       savedResult.current=true;setSaved(true);setUnconfirmed(false);
+      if(onsiteSignup)onSaved?.(onsiteSignup);
       requestAnimationFrame(()=>savedNotice.current?.focus());
     }catch(failure){
       const uncertain=flow.current!.awaitingConfirmation;
