@@ -63,6 +63,20 @@ test('payment retry keeps the exact operation and customer binding',async()=>{
  for(const source of ['', 'ccof:an-existing-card','bad\nsource']){const bad=fixture();await assert.rejects(()=>bad.provider.createInitialPayment(id,source,details.customerId,initialTotal),generic);assert.equal(writes(bad).length,0)}
 });
 
+test('a verified signup binding reuses a migrated customer without rewriting its reference or weakening card checks',async()=>{
+ const f=fixture((call,value)=>call.path==='customers/customer-one'?{customer:{...value.customer,reference_id:'migrated-source-keep',phone_number:'+17045550100'}}:undefined);
+ await assert.rejects(()=>f.provider.createInitialPayment(id,'cnon:example-token',details.customerId,initialTotal),generic);
+ await f.provider.authorizeSignupCustomer(id,details.customerId,customer);
+ await f.provider.createInitialPayment(id,'cnon:example-token',details.customerId,initialTotal);
+ await f.provider.createCard(id,'payment-one',details.customerId,customer.name,initialTotal);
+ assert.equal(writes(f,'customers').length,0);assert.equal(writes(f,'payments').length,1);assert.equal(writes(f,'cards').length,1);
+ await assert.rejects(()=>f.provider.createInitialPayment('b'.repeat(48),'cnon:example-token',details.customerId,initialTotal),generic);
+ for(const patch of [{email_address:'other@example.invalid'},{phone_number:'+17045550101'}]){
+  const bad=fixture((call,value)=>call.path==='customers/customer-one'?{customer:{...value.customer,phone_number:'+17045550100',...patch}}:undefined);
+  await assert.rejects(()=>bad.provider.authorizeSignupCustomer(id,details.customerId,customer),generic);assert.equal(writes(bad,'payments').length,0);
+ }
+});
+
 test('location mismatches prevent writes, including a disabled merchant or card-processing capability',async()=>{
  for(const patch of [{merchant_id:'other'},{status:'INACTIVE'},{currency:'CAD'},{country:'CA'},{capabilities:[]}]){
   const f=fixture((call,value)=>call.path.startsWith('locations/')?{location:{...value.location,...patch}}:undefined);

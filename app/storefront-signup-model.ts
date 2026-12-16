@@ -2,8 +2,8 @@ import {calculateCommercialQuote,interiorPanes,schedules,storefrontPlans} from '
 import {parseStorefrontSelection,type StorefrontSelection} from './storefront-model';
 import {parseCustomer,type BookingCustomer} from './zoho-trial/booking-workflow';
 
-export const storefrontSignupConsentVersion='storefront-contact-2026-12-11-v1';
-export const storefrontSignupContactText='Samson may contact me to confirm the selected services, pricing and scheduling.';
+export const storefrontSignupConsentVersion='storefront-contact-2026-12-15-v2';
+export const storefrontSignupContactText='Samson may save my contact details and selected services in Square and contact me to confirm pricing and scheduling.';
 
 export type StorefrontSignupEstimate={
  currency:'USD';

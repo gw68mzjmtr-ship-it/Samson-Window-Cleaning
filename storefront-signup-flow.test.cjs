@@ -15,12 +15,12 @@ test('opening the optional step freezes the valid details and exterior plan with
  assert.equal(sends,1);assert.equal(keys,1);
 });
 
-test('skipping clears every interior option and authorizes contact only, preserving the existing server consent version',async()=>{
+test('skipping clears every interior option and permits Square contact storage without payment authorization',async()=>{
  const flow=new StorefrontSignupFlow(()=>requestKey);flow.open(draft());let saved;
  await flow.submit({...selection(),cadence:'every',ladder:true},async body=>{saved=JSON.parse(body);return savedId});
  assert.deepEqual(saved.selection,selection());assert.equal(saved.contactConsent,true);assert.equal(saved.selection.subscriptionConsent,false);
  for(const key of ['payment','invoice','visits','automaticBillingConsent','signed'])assert.equal(saved[key],undefined);
- const prepared=prepareStorefrontSignup(saved);assert.equal(prepared.consentVersion,'storefront-contact-2026-12-11-v1');assert.equal(prepared.consentText,'Samson may contact me to confirm the selected services, pricing and scheduling.');
+ const prepared=prepareStorefrontSignup(saved);assert.equal(prepared.consentVersion,'storefront-contact-2026-12-15-v2');assert.equal(prepared.consentText,'Samson may save my contact details and selected services in Square and contact me to confirm pricing and scheduling.');
  assert.equal(prepared.estimate.monthlyCents,4900);assert.equal(prepared.estimate.oneTimeCents,0);
 });
 

@@ -6,7 +6,7 @@ import {enrollmentLink} from './enrollment-access';
 import {enrollmentPaymentReference} from './enrollment-square';
 
 export type EnrollmentStatus='approved'|'signed'|'processing'|'active'|'setup_review'|'superseded';
-export type Enrollment={id:string;signupId:string;planHash:string;plan:ApprovedPlan;customer:StorefrontSignup['customer'];status:EnrollmentStatus;createdAt:string;approvedAt:string;paymentReference:string;signed?:{signerName:string;acceptedAt:string;planHash:string;electronicConsent:true;automaticBillingConsent:true};customerId?:string;paymentAttemptedAt?:string;paymentId?:string;receiptUrl?:string;cardId?:string;planId?:string;variationId?:string;subscriptionAttemptedAt?:string;subscriptionId?:string;subscriptionStatus?:string;lastError?:string;lastProviderCheck?:string};
+export type Enrollment={id:string;signupId:string;planHash:string;plan:ApprovedPlan;customer:StorefrontSignup['customer'];status:EnrollmentStatus;createdAt:string;approvedAt:string;paymentReference:string;signed?:{signerName:string;acceptedAt:string;planHash:string;electronicConsent:true;automaticBillingConsent:true};customerId?:string;customerSource?:'signup';paymentAttemptedAt?:string;paymentId?:string;receiptUrl?:string;cardId?:string;planId?:string;variationId?:string;subscriptionAttemptedAt?:string;subscriptionId?:string;subscriptionStatus?:string;lastError?:string;lastProviderCheck?:string};
 export type EnrollmentSql=ReturnType<typeof sharedDatabase>;
 export async function readSignup(id:string,sql:EnrollmentSql=sharedDatabase()):Promise<StorefrontSignup>{
  if(!/^[a-f0-9]{48}$/.test(id))throw Error('Invalid request');

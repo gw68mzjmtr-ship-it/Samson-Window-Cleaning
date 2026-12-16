@@ -32,6 +32,7 @@ export function requireFutureEnrollmentStart(startDate:string,now=Date.now()){
 
 /** New enrollments use native Square subscriptions, never the legacy renewal worker. */
 export class EnrollmentSquare{
+ private signupCustomers=new Map<string,{customerId:string;email:string;phone:string}>();
  constructor(readonly config:EnrollmentSquareConfig=liveSquareConfig(),private transport:typeof fetch=fetch,private now:()=>number=Date.now){}
  async confirmCapabilities(){
   try{
@@ -56,7 +57,18 @@ export class EnrollmentSquare{
   if(location?.id!==this.config.locationId||location.merchant_id!==this.config.merchantId||location.status!=='ACTIVE'||location.currency!=='USD'||location.country!=='US'||!Array.isArray(location.capabilities)||!location.capabilities.includes('CREDIT_CARD_PROCESSING'))throw problem();
  }
  async customer(customerId:string){const customer=(await this.request('customers/'+pathId(customerId))).customer;if(customer?.id!==customerId)throw problem();return customer as Wire}
- private async ownedCustomer(id:string,customerId:string){const customer=await this.customer(customerId);if(customer.reference_id!==enrollmentSquareReference(id)||typeof customer.email_address!=='string'||!/^\S+@\S+\.\S+$/.test(customer.email_address))throw problem();return customer}
+ /** Called only after the service verifies the durable signup/customer mapping. */
+ async authorizeSignupCustomer(id:string,customerId:string,expected:EnrollmentSquareCustomer){
+  requireEnrollment(id);requireId(customerId);const digits=text(expected.phone,40).replace(/\D/g,''),phone=digits.length===10?'+1'+digits:digits.length===11&&digits.startsWith('1')?'+'+digits:'';
+  if(!phone)throw problem();
+  this.signupCustomers.set(id,{customerId,email:text(expected.email,254).toLowerCase(),phone});
+  try{await this.ownedCustomer(id,customerId)}catch(error){this.signupCustomers.delete(id);throw error}
+ }
+ private async ownedCustomer(id:string,customerId:string){
+  const customer=await this.customer(customerId),binding=this.signupCustomers.get(id),digits=typeof customer.phone_number==='string'?customer.phone_number.replace(/\D/g,''):'',phone=digits.length===10?'+1'+digits:digits.length===11&&digits.startsWith('1')?'+'+digits:'';
+  const mapped=!!binding&&binding.customerId===customerId&&sameEmail(customer.email_address,binding.email)&&phone===binding.phone;
+  if((binding?!mapped:customer.reference_id!==enrollmentSquareReference(id))||typeof customer.email_address!=='string'||!/^\S+@\S+\.\S+$/.test(customer.email_address))throw problem();return customer;
+ }
  async card(cardId:string){const card=(await this.request('cards/'+pathId(cardId))).card;if(card?.id!==cardId)throw problem();return card as Wire}
  async payment(paymentId:string){const payment=(await this.request('payments/'+pathId(paymentId))).payment;if(payment?.id!==paymentId)throw problem();return payment as EnrollmentSquarePayment}
  async subscription(subscriptionId:string){const subscription=(await this.request('subscriptions/'+pathId(subscriptionId))).subscription;if(subscription?.id!==subscriptionId)throw problem();return subscription as EnrollmentSquareSubscription}

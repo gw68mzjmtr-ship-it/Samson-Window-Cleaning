@@ -3,6 +3,8 @@ import {readEnrollment,saveEnrollment,withSignupLock,type Enrollment,type Enroll
 import {liveEnrollmentSquare,requireFutureEnrollmentStart,type EnrollmentSquare} from './enrollment-square';
 import {sharedDatabase} from '../zoho-trial/runtime-store';
 import {liveSquareConfig} from './square';
+import {verifiedSignupCustomer} from './square-customer-sync';
+import {SquareCustomerDirectory} from './square-customer-directory';
 
 export function enrollmentCheckoutReady(){return process.env.SAMSON_APPROVED_PLAN_CHECKOUT==='1'}
 function futurePlan(record:Enrollment){verifyApprovedPlan(record.plan,record.planHash);requireFutureEnrollmentStart(record.plan.nextBillingDate)}
@@ -25,9 +27,16 @@ export async function signEnrollment(id:string,input:Record<string,unknown>){
  });
 }
 
+async function authorizeMappedCustomer(record:Enrollment,sql:EnrollmentSql,square:EnrollmentSquare){
+ if(record.customerSource!=='signup')return;
+ const mapped=await verifiedSignupCustomer(record,sql,new SquareCustomerDirectory(square.config).accountKey);
+ if(!mapped||mapped!==record.customerId)throw Error('The Square customer link needs review.');
+ await square.authorizeSignupCustomer(record.id,mapped,record.customer);
+}
 async function completeBilling(record:Enrollment,sql:EnrollmentSql,square:EnrollmentSquare){
  signedPlan(record);if(!record.subscriptionAttemptedAt&&!record.subscriptionId)futurePlan(record);
  if(!record.paymentId||!record.customerId)throw Error('The first payment needs review');
+ await authorizeMappedCustomer(record,sql,square);
  await square.verifyPayment(record.id,record.paymentId,record.customerId,record.plan.initialTotalCents);
  if(!record.cardId){record.cardId=await square.createCard(record.id,record.paymentId,record.customerId,record.customer.name,record.plan.initialTotalCents);await saveEnrollment(record,sql)}
  if(!record.planId){record.planId=await square.createPlan(record.id);await saveEnrollment(record,sql)}
@@ -55,7 +64,13 @@ export async function payEnrollment(id:string,input:Record<string,unknown>,squar
   // The raw one-time card token is never stored. After an uncertain payment,
   // only the verified Square response/webhook can advance this enrollment.
   try{
-   if(!record.customerId){record.customerId=await square.createCustomer(record.id,record.customer);await saveEnrollment(record,sql)}
+   if(!record.customerId){
+    const mapped=await verifiedSignupCustomer(record,sql,new SquareCustomerDirectory(square.config).accountKey);
+    if(mapped){record.customerId=mapped;record.customerSource='signup'}
+    else record.customerId=await square.createCustomer(record.id,record.customer);
+    await saveEnrollment(record,sql);
+   }
+   await authorizeMappedCustomer(record,sql,square);
    record.status='processing';record.paymentAttemptedAt=new Date().toISOString();await saveEnrollment(record,sql);
    const payment=await square.createInitialPayment(record.id,input.sourceId,record.customerId,record.plan.initialTotalCents);
    record.paymentId=payment.id;record.receiptUrl=receipt(payment.receipt_url);await saveEnrollment(record,sql);

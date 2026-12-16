@@ -19,6 +19,7 @@ const model=load('app/storefront-signup-model.ts');
 const pricing=load('app/commercial-pricing.ts');
 const security=load('app/checkout/security.ts');
 const photoModule=load('app/checkout/storefront-photos.ts');
+const syncModule=load('app/checkout/square-customer-sync.ts');
 const input={
  requestKey:'7cecb966-9929-4b1c-8adb-6a482c657b14',
  website:'',
@@ -61,8 +62,9 @@ for(const change of [
 (async()=>{
  const rows=new Map();
  const photoRows=[];
+ const queued=new Map();
  let inserts=0;
- let inTransaction=false,failPhotoInsert=0;
+ let inTransaction=false,failPhotoInsert=0,failQueue=false,transactionTail=Promise.resolve();
  const sql=async(strings,...values)=>{
   const statement=strings.join('?').replace(/\s+/g,' ').trim();
   if(statement.startsWith('SELECT record,notification_status')&&statement.includes('FROM samson_storefront_signups'))return [...rows.values()].map(record=>({record}));
@@ -80,6 +82,15 @@ for(const change of [
    photoRows.push({id,signup_id,sort_order,mime,bytes:Buffer.from(bytes),sha256,created_at:'2026-12-11T14:00:00Z'});
    return [];
   }
+  if(statement.startsWith('INSERT INTO samson_square_customer_sync')){
+   assert(inTransaction,'The directory queue must commit with its signup');
+   if(failQueue){failQueue=false;throw Error('Fictional queue failure')}
+   assert.match(statement,/ON CONFLICT\(signup_id\) DO NOTHING$/);
+   const [id,fingerprint]=values;assert([...rows.values()].some(row=>row.id===id&&row.fingerprint===fingerprint));
+   if(!queued.has(id))queued.set(id,{fingerprint,status:'queued'});
+   return [];
+  }
+  assert(inTransaction,'Every signup uses the parent/queue transaction');
   assert.match(statement,/^INSERT INTO samson_storefront_signups\(/);
   assert.match(statement,/ON CONFLICT\(request_key\) DO UPDATE SET request_key=EXCLUDED.request_key WHERE samson_storefront_signups.fingerprint=EXCLUDED.fingerprint RETURNING record$/);
   const [id,requestKey,fingerprint,record,createdAt]=values;
@@ -94,25 +105,32 @@ for(const change of [
  };
  sql.json=value=>structuredClone(value);
  sql.begin=async action=>{
+  const priorTransaction=transactionTail;let releaseTransaction;
+  transactionTail=new Promise(resolve=>{releaseTransaction=resolve});
+  await priorTransaction;
   assert(!inTransaction);
   const previousRows=new Map([...rows].map(([key,value])=>[key,structuredClone(value)]));
   const previousPhotos=photoRows.map(photo=>({...photo,bytes:Buffer.from(photo.bytes)})),previousInserts=inserts;
+  const previousQueue=new Map([...queued].map(([key,value])=>[key,structuredClone(value)]));
   inTransaction=true;
   try{return await action(sql)}catch(error){
    rows.clear();for(const [key,value] of previousRows)rows.set(key,value);
    photoRows.splice(0,photoRows.length,...previousPhotos);inserts=previousInserts;
+   queued.clear();for(const [key,value] of previousQueue)queued.set(key,value);
    throw error;
-  }finally{inTransaction=false}
+  }finally{inTransaction=false;releaseTransaction()}
  };
  const store=withDependencies('app/checkout/storefront-signups.ts',{
   '../zoho-trial/runtime-store':{sharedDatabase:()=>sql},
   '../storefront-signup-model':model,
   './storefront-photos':photoModule,
+  './square-customer-sync':{queueSquareCustomerSync:syncModule.queueSquareCustomerSync},
  });
  const networkFetch=global.fetch;
  global.fetch=async()=>{throw Error('Unexpected network request')};
- const previousEnv={mode:process.env.SAMSON_LIVE_CHECKOUT_MODE,ready:process.env.SAMSON_PUBLIC_CHECKOUT_READY,origin:process.env.SAMSON_CHECKOUT_ORIGIN,zips:process.env.SAMSON_SERVICE_ZIPS};
+ const previousEnv={mode:process.env.SAMSON_LIVE_CHECKOUT_MODE,ready:process.env.SAMSON_PUBLIC_CHECKOUT_READY,origin:process.env.SAMSON_CHECKOUT_ORIGIN,zips:process.env.SAMSON_SERVICE_ZIPS,sync:process.env.SAMSON_SQUARE_CUSTOMER_SYNC};
  try{
+  process.env.SAMSON_SQUARE_CUSTOMER_SYNC='1';
   const first=await store.createStorefrontSignup(input);
   const repeated=await store.createStorefrontSignup(input);
   assert.equal(repeated.id,first.id);
@@ -120,6 +138,7 @@ for(const change of [
   const parallel=await Promise.all([store.createStorefrontSignup(input),store.createStorefrontSignup(input)]);
   assert(parallel.every(signup=>signup.id===first.id));
   assert.equal(inserts,1);
+  assert.equal(queued.size,1);assert.equal(queued.get(first.id).fingerprint,first.fingerprint);
   await assert.rejects(store.createStorefrontSignup({...input,selection:{...input.selection,planIndex:1}}),/different details/);
   assert.equal((await store.listStorefrontSignups())[0].id,first.id);
 
@@ -127,21 +146,30 @@ for(const change of [
   process.env.SAMSON_PUBLIC_CHECKOUT_READY='1';
   process.env.SAMSON_CHECKOUT_ORIGIN='https://signup.example';
   process.env.SAMSON_SERVICE_ZIPS='28025';
-  let rateChecks=0;
+  let rateChecks=0,failSync=false;const syncCalls=[],afterTasks=[];
+  const nextServer={after:action=>{assert(!inTransaction);afterTasks.push(action)}};
+  const flushAfter=async()=>{while(afterTasks.length)await afterTasks.shift()()};
+  const syncDependency={syncStorefrontCustomer:async id=>{assert(!inTransaction);assert(queued.has(id),'Sync starts only after the durable signup/queue commit');syncCalls.push(id);if(failSync)throw Error('Fictional Square sync delay')}};
   const route=withDependencies('app/api/checkout/signup/route.ts',{
    '../../../checkout/security':security,
    '../../../checkout/engine':{limitCheckout:async(_request,operation)=>{assert.equal(operation,'create');rateChecks++}},
    '../../../checkout/storefront-signups':store,
    '../../../storefront-signup-model':model,
    '../../../checkout/storefront-photos':photoModule,
+   '../../../checkout/square-customer-sync':syncDependency,
+   'next/server':nextServer,
   });
   const request=(body,origin='https://signup.example')=>new Request('https://signup.example/api/checkout/signup',{method:'POST',headers:{host:'signup.example',origin,'Content-Type':'application/json'},body:typeof body==='string'?body:JSON.stringify(body)});
   const successful=await route.POST(request(input));
   assert.equal(successful.status,200);
   assert.deepEqual(await successful.json(),{id:first.id});
   assert.equal(successful.headers.get('cache-control'),'no-store');
+  assert.equal(syncCalls.length,0,'The saved signup response must not wait for Square');await flushAfter();
   const retry=await route.POST(request(input));
   assert.deepEqual(await retry.json(),{id:first.id});
+  await flushAfter();
+  failSync=true;assert.deepEqual(await (await route.POST(request(input))).json(),{id:first.id});await flushAfter();failSync=false;
+  assert.deepEqual(syncCalls,[first.id,first.id,first.id]);assert.equal(inserts,1);assert.equal(queued.size,1);
   for(const body of [
    {...input,contactConsent:false},
    {...input,selection:{...input.selection,subscriptionConsent:true}},
@@ -160,6 +188,8 @@ for(const change of [
    '../../../checkout/storefront-signups':{createStorefrontSignup:async()=>{throw Error('Database unavailable')}},
    '../../../storefront-signup-model':model,
    '../../../checkout/storefront-photos':photoModule,
+   '../../../checkout/square-customer-sync':syncDependency,
+   'next/server':nextServer,
   });
   const failure=await unavailable.POST(request(input));
   assert.equal(failure.status,409);
@@ -170,9 +200,11 @@ for(const change of [
   const savedPhotos=await route.POST(request(withPhotos));
   assert.equal(savedPhotos.status,200);
   const photoSignupId=(await savedPhotos.json()).id,photoIds=photoRows.map(photo=>photo.id);
+  await flushAfter();
   assert.equal(inserts,2);assert.equal(photoRows.length,2);
   assert(photoRows.every(photo=>photo.signup_id===photoSignupId));
   assert.deepEqual(await (await route.POST(request(withPhotos))).json(),{id:photoSignupId});
+  await flushAfter();
   assert.deepEqual(photoRows.map(photo=>photo.id),photoIds);
   assert.equal(inserts,2);
   assert.equal((await route.POST(request({...withPhotos,photos:withPhotos.photos.slice().reverse()}))).status,409);
@@ -186,11 +218,17 @@ for(const change of [
   assert.equal(photoRows.length,2);assert.equal(inserts,2);
   const afterRetry=await route.POST(request(interrupted));
   assert.equal(afterRetry.status,200);
+  await flushAfter();
   assert.equal(photoRows.length,4);assert.equal(inserts,3);
+  const queueInterrupted={...withPhotos,requestKey:'49e2780c-5cb7-42fb-bba2-e7d35e975253'};failQueue=true;
+  const syncCount=syncCalls.length;
+  assert.equal((await route.POST(request(queueInterrupted))).status,409);
+  assert(!rows.has(queueInterrupted.requestKey));assert.equal(photoRows.length,4);assert.equal(queued.size,3);assert.equal(inserts,3);assert.equal(syncCalls.length,syncCount);
+  assert.equal((await route.POST(request(queueInterrupted))).status,200);assert.equal(photoRows.length,6);assert.equal(queued.size,4);assert.equal(inserts,4);
   console.log('PASS: storefront signup prices, contact consent, exact retries, ordered photo fingerprints, atomic signup/photo storage with rollback, origin/body/service-area validation and dedicated-table-only writes. No provider requests or payments.');
  }finally{
   global.fetch=networkFetch;
-  for(const [name,value] of Object.entries({SAMSON_LIVE_CHECKOUT_MODE:previousEnv.mode,SAMSON_PUBLIC_CHECKOUT_READY:previousEnv.ready,SAMSON_CHECKOUT_ORIGIN:previousEnv.origin,SAMSON_SERVICE_ZIPS:previousEnv.zips})){
+  for(const [name,value] of Object.entries({SAMSON_LIVE_CHECKOUT_MODE:previousEnv.mode,SAMSON_PUBLIC_CHECKOUT_READY:previousEnv.ready,SAMSON_CHECKOUT_ORIGIN:previousEnv.origin,SAMSON_SERVICE_ZIPS:previousEnv.zips,SAMSON_SQUARE_CUSTOMER_SYNC:previousEnv.sync})){
    if(value===undefined)delete process.env[name];else process.env[name]=value;
   }
  }

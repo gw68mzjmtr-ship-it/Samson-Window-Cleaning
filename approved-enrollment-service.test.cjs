@@ -5,12 +5,14 @@ const store=load('app/checkout/enrollment-store.ts'),runtime=load('app/zoho-tria
 const {normalizeApprovedPlan,approvedPlanVersion}=load('app/checkout/approved-plan-model.ts');
 const access=load('app/checkout/enrollment-access.ts');
 const service=load('app/checkout/enrollment-service.ts');
+const customerSync=load('app/checkout/square-customer-sync.ts');
 const id='d'.repeat(48),signupId='e'.repeat(48),sourceToken='cnon:fictional-one-time-test-token',now=Date.parse('2026-12-11T20:00:00Z');
 const plan=normalizeApprovedPlan({version:approvedPlanVersion,signupId,planName:'Starter monthly exterior',serviceSummary:'Exterior storefront glass only, agreed scope.',initialServiceCents:3900,initialTaxCents:283,monthlyServiceCents:3900,monthlyTaxCents:283,nextBillingDate:'2099-01-01'});
 const savedEnv={ready:process.env.SAMSON_APPROVED_PLAN_CHECKOUT,key:process.env.SAMSON_CHECKOUT_ACCESS_KEY,origin:process.env.SAMSON_CHECKOUT_ORIGIN};
-const original={read:store.readEnrollment,save:store.saveEnrollment,lock:store.withSignupLock,db:runtime.sharedDatabase,square:squareModule.liveEnrollmentSquare,config:liveConfig.liveSquareConfig};
+const original={read:store.readEnrollment,save:store.saveEnrollment,lock:store.withSignupLock,db:runtime.sharedDatabase,square:squareModule.liveEnrollmentSquare,config:liveConfig.liveSquareConfig,mapping:customerSync.verifiedSignupCustomer};
 test.after(()=>{
  store.readEnrollment=original.read;store.saveEnrollment=original.save;store.withSignupLock=original.lock;runtime.sharedDatabase=original.db;squareModule.liveEnrollmentSquare=original.square;liveConfig.liveSquareConfig=original.config;
+ customerSync.verifiedSignupCustomer=original.mapping;
  for(const [key,value] of [['SAMSON_APPROVED_PLAN_CHECKOUT',savedEnv.ready],['SAMSON_CHECKOUT_ACCESS_KEY',savedEnv.key],['SAMSON_CHECKOUT_ORIGIN',savedEnv.origin]]){if(value===undefined)delete process.env[key];else process.env[key]=value}
 });
 function base(status='signed'){
@@ -28,11 +30,13 @@ function fixture(record=base(),hooks={}){
  store.saveEnrollment=async value=>{saved=structuredClone(value);snapshots.push(structuredClone(value))};
  store.withSignupLock=async(expected,action)=>{assert.equal(expected,signupId);const current=lockTail.then(()=>action(sql));lockTail=current.catch(()=>{});return current};
  runtime.sharedDatabase=()=>sql;
+ customerSync.verifiedSignupCustomer=async record=>{calls.push({method:'customer-mapping',customerId:record.customerId});if(hooks.mapping)return hooks.mapping(record);return null};
  const provider={
   config:{locationId:'location-test',merchantId:'merchant-test'},
   confirmCapabilities:async()=>{calls.push({method:'capabilities'});if(hooks.capabilities)await hooks.capabilities()},
   confirmLocation:async()=>{calls.push({method:'location'});if(hooks.location)await hooks.location()},
   createCustomer:async(enrollmentId,customer)=>{calls.push({method:'customer',enrollmentId,customer});return 'customer-private'},
+  authorizeSignupCustomer:async(enrollmentId,customerId,customer)=>{calls.push({method:'authorize-mapping',enrollmentId,customerId,customer});if(hooks.authorizeMapping)await hooks.authorizeMapping()},
   createInitialPayment:async(enrollmentId,token,customerId,amount)=>{calls.push({method:'initial',enrollmentId,customerId,amount});assert.equal(token,sourceToken);if(hooks.initial)return hooks.initial();return {id:'payment-private',receipt_url:'https://squareup.com/receipt/preview/payment-private'}},
   verifyPayment:async(enrollmentId,paymentId,customerId,amount)=>{calls.push({method:'verify-payment',enrollmentId,paymentId,customerId,amount});if(hooks.verifyPayment)return hooks.verifyPayment({paymentId});return {id:paymentId,receipt_url:'https://squareup.com/receipt/preview/'+paymentId}},
   createCard:async(enrollmentId,paymentId,customerId,name,amount)=>{calls.push({method:'card',enrollmentId,paymentId,customerId,name,amount});if(hooks.card)return hooks.card();return 'ccof:card-private'},
@@ -47,7 +51,7 @@ function fixture(record=base(),hooks={}){
  process.env.SAMSON_APPROVED_PLAN_CHECKOUT='1';process.env.SAMSON_CHECKOUT_ACCESS_KEY='test-only-capability-key-'.repeat(3);process.env.SAMSON_CHECKOUT_ORIGIN='https://www.samsonwindowcleaning.com';
  return {provider,calls,snapshots,record:()=>structuredClone(saved),set:value=>saved=structuredClone(value)};
 }
-const methods=f=>f.calls.map(call=>call.method).filter(name=>name!=='database-read');
+const methods=f=>f.calls.map(call=>call.method).filter(name=>!['database-read','customer-mapping'].includes(name));
 const input=()=>({hash:plan.hash,sourceId:sourceToken});
 
 test('payment stays closed without a current signature, exact hash, both consents and activation flag',async()=>{
@@ -78,6 +82,27 @@ test('lost initial-payment responses cannot trigger another charge or store the 
  const f=fixture(base(),{initial:async()=>{throw Error('possible-payment-provider-secret')}});
  const result=await service.payEnrollment(id,input(),f.provider);assert.equal(result.status,'setup_review');assert.match(result.notice,/before making another payment/);assert.equal(f.record().paymentId,undefined);assert(f.record().paymentAttemptedAt);
  await service.payEnrollment(id,input(),f.provider);await service.resumeEnrollmentSetups();assert.equal(f.calls.filter(c=>c.method==='initial').length,1);assert(!methods(f).includes('card'));assert(!JSON.stringify(f.snapshots).includes(sourceToken));assert(!JSON.stringify(result).includes('possible-payment-provider-secret'));
+});
+
+test('a synced migrated signup customer is reused through signing, payment and recovery without a second customer',async()=>{
+ const f=fixture(base(),{mapping:async()=> 'migrated-customer'});
+ const result=await service.payEnrollment(id,input(),f.provider);
+ assert.equal(result.status,'active');assert.equal(f.record().customerId,'migrated-customer');assert.equal(f.record().customerSource,'signup');
+ assert.equal(methods(f).filter(m=>m==='customer').length,0);
+ assert(methods(f).includes('authorize-mapping'));
+ for(const call of f.calls.filter(c=>['initial','verify-payment','card'].includes(c.method)))assert.equal(call.customerId,'migrated-customer');
+ assert.equal(f.calls.find(c=>c.method==='subscription').expected.customerId,'migrated-customer');
+ const recovering=fixture({...base(),customerId:'migrated-customer',customerSource:'signup',status:'setup_review',paymentAttemptedAt:new Date(now).toISOString(),paymentId:'payment-private'},{mapping:async()=> 'migrated-customer'});
+ await service.resumeEnrollmentSetups();assert.equal(recovering.record().status,'active');assert(!methods(recovering).includes('customer'));assert(!methods(recovering).includes('initial'));assert(methods(recovering).includes('authorize-mapping'));
+});
+
+test('an ambiguous or changed directory binding blocks payment instead of creating a fallback customer',async()=>{
+ for(const hooks of [{mapping:async()=>{throw Error('Needs owner review')}},{mapping:async()=> 'migrated-customer',authorizeMapping:async()=>{throw Error('Remote identity changed')}}]){
+  const f=fixture(base(),hooks);await assert.rejects(()=>service.payEnrollment(id,input(),f.provider),/setup could not start/);
+  assert(!methods(f).includes('customer'));assert(!methods(f).includes('initial'));assert(!f.record().paymentAttemptedAt);
+ }
+ const f=fixture({...base(),customerId:'prior-customer',customerSource:'signup'}, {mapping:async()=> 'other-customer'});
+ await assert.rejects(()=>service.payEnrollment(id,input(),f.provider),/setup could not start/);assert(!methods(f).includes('initial'));assert.equal(f.record().customerId,'prior-customer');
 });
 
 test('a received initial payment plus card error recovers without charging again',async()=>{

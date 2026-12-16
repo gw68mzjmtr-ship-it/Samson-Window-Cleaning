@@ -3,6 +3,7 @@ import {sharedDatabase} from '../zoho-trial/runtime-store';
 import {prepareStorefrontSignup,type StorefrontSignup} from '../storefront-signup-model';
 import type {EstimateNotificationStatus} from './estimate-notifications';
 import {storeStorefrontPhotos,type NormalizedStorefrontPhoto} from './storefront-photos';
+import {queueSquareCustomerSync} from './square-customer-sync';
 
 export type StorefrontSignupWithNotification=StorefrontSignup&{
  notificationStatus?:EstimateNotificationStatus;
@@ -25,8 +26,7 @@ export async function createStorefrontSignup(input:unknown,photos:readonly Norma
  `;
  if(rows.length!==1)throw Error('This signup reference belongs to different details. Refresh the form before submitting changed selections.');
  return rows[0].record as StorefrontSignup;};
- if(!photos.length)return insert(sql);
- return sql.begin(async tx=>{const saved=await insert(tx as unknown as typeof sql);await storeStorefrontPhotos(tx,saved.id,photos);return saved}) as Promise<StorefrontSignup>;
+ return sql.begin(async tx=>{const saved=await insert(tx as unknown as typeof sql);if(photos.length)await storeStorefrontPhotos(tx,saved.id,photos);await queueSquareCustomerSync(saved,tx as unknown as typeof sql);return saved}) as Promise<StorefrontSignup>;
 }
 
 export async function listStorefrontSignups():Promise<StorefrontSignupWithNotification[]>{
