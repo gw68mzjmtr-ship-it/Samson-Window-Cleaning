@@ -48,3 +48,10 @@ test('a valid mail capability cannot email a superseded agreement',async()=>{
 test('host guards and trusted-record/message failures reveal only a generic refusal',async()=>{
  for(const scenario of ['guard','read','message','host']){reset();guardRejected=scenario==='guard';readRejected=scenario==='read';buildRejected=scenario==='message';const response=await route.GET(request(capabilities.agreementEmailAccess(id),id,scenario==='host'?{host:'untrusted.example'}:{}));assert.equal(response.status,403);assertPrivate(response);const body=await response.json();assert.deepEqual(body,{error:'This agreement email could not be verified.'});assert(!JSON.stringify(body).includes('private-'));if(['guard','host'].includes(scenario))assert.equal(reads.length,0)}
 });
+
+test('the private customer agreement callback accepts only canonical access values',async()=>{
+ const valid=capabilities.agreementEmailAccess(id),encoded=valid.split('.')[1],alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+ const noncanonical=valid.slice(0,-1)+alphabet[alphabet.indexOf(encoded.at(-1))+1];
+ reset();const response=await route.GET(request(noncanonical));assert.equal(response.status,403);
+ assertPrivate(response);assert.deepEqual(reads,[]);assert.deepEqual(builds,[]);
+});

@@ -28,7 +28,7 @@ const config={applicationId:'sq0idp-fictional-app',accessToken:'fictional-readin
 const origin='https://readiness.example',associationUrl=origin+'/.well-known/apple-developer-merchantid-domain-association';
 const bytes=()=>new TextEncoder().encode('fictional-only-apple-association-body\n');
 const customer={id:'known-account-customer-fictional',email_address:'proof@example.invalid',given_name:'private-name-never-return',reference_id:'private-reference-never-return',cards:[{id:'ccof:private-never-return'}]};
-const allFlags=()=>({approvedPlanCheckout:true,squareCustomerSync:true,onsiteCheckout:true,posCheckout:true,posCallbackRegistered:true,posBindingVerified:true,applePayCheckout:true,applePayDomainVerified:true,onsiteReady:true,posReady:true,applePayReady:true});
+const allFlags=()=>({approvedPlanCheckout:true,squareCustomerSync:true,squareEstimateSync:true,onsiteCheckout:true,posCheckout:true,posCallbackRegistered:true,posBindingVerified:true,applePayCheckout:true,applePayDomainVerified:true,onsiteReady:true,posReady:true,applePayReady:true});
 function response(body=bytes(),patch={}){
  const value=new Response(body,{status:200});
  return {ok:true,status:200,redirected:false,url:associationUrl,headers:value.headers,body:value.body,...patch};
@@ -172,4 +172,53 @@ test('every required gate stays closed when its own raw flag is false even if a 
  for(const name of ['approvedPlanCheckout','squareCustomerSync','onsiteCheckout','posCheckout','posCallbackRegistered','posBindingVerified','posReady']){const result=await fixture({flags:{...allFlags(),[name]:false}}).run();assert.equal(result.posPreflightPassed,false,name)}
  for(const name of ['approvedPlanCheckout','squareCustomerSync','applePayCheckout','applePayDomainVerified','applePayReady']){const result=await fixture({flags:{...allFlags(),[name]:false}}).run();assert.equal(result.applePayPreflightPassed,false,name)}
  const result=await fixture({flags:{...allFlags(),posCheckout:'1',applePayCheckout:'true',unexpectedSecret:config.accessToken}}).run();assert.equal(result.flags.posCheckout,false);assert.equal(result.flags.applePayCheckout,false);assert.equal(result.flags.unexpectedSecret,undefined);assertPrivate(result);
+});
+
+test('estimate sync requires both settings and remains independent of payment readiness',async()=>{
+ for(const [customer,estimate,enabled] of [[false,true,false],[true,false,false],[true,true,true],[true,'1',false],[true,undefined,false]]){
+  const result=await fixture({flags:{...allFlags(),squareCustomerSync:customer,squareEstimateSync:estimate}}).run();
+  assert.equal(result.flags.squareCustomerSync,customer);
+  assert.equal(result.flags.squareEstimateSync,enabled);
+  assert.equal(result.applePayPreflightPassed,customer);
+  assert.equal(result.posPreflightPassed,customer);
+  assertPrivate(result);
+ }
+});
+
+test('payment checks stay pending when customer directory permissions cannot be verified',async()=>{
+ const result=await fixture({directoryError:true}).run();
+ assert.equal(result.checks.intendedAccountVerified,true);
+ assert.equal(result.checks.directoryPermissionsVerified,false);
+ assert.equal(result.posPreflightPassed,false);
+ assert.equal(result.applePayPreflightPassed,false);
+ assertPrivate(result);
+});
+
+test('owner panel separates website settings, connection checks and physical Reader status',async()=>{
+ const {createElement}=require('react'),{renderToStaticMarkup}=require('react-dom/server');
+ const panel=new Module('ConnectionStatus');
+ panel.require=name=>{
+  if(name==='react'||name==='react/jsx-runtime')return require(name);
+  throw Error('Unexpected client dependency '+name);
+ };
+ panel._compile(ts.transpileModule(fs.readFileSync('app/storefront/onsite/ConnectionStatus.tsx','utf8'),{
+  compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,jsx:ts.JsxEmit.ReactJSX}
+ }).outputText,'ConnectionStatus.js');
+ const results=async options=>renderToStaticMarkup(createElement(panel.exports.ConnectionResults,{status:await fixture(options).run()}));
+ const mixed=await results({flags:{...allFlags(),squareEstimateSync:false},httpError:true,posError:true});
+ assert.match(mixed,/Storefront customer sync<\/dt><dd data-ok="true">On/);
+ assert.match(mixed,/Home and commercial estimate sync<\/dt><dd data-ok="false">Off/);
+ assert.match(mixed,/Domain registration setting<\/dt><dd data-ok="true">On/);
+ assert.match(mixed,/Public domain file matches<\/dt><dd data-ok="false">Pending/);
+ assert.match(mixed,/Online checkout checks<\/dt><dd data-ok="false">Pending/);
+ assert.match(mixed,/Reader checkout checks<\/dt><dd data-ok="false">Pending/);
+ assert.match(mixed,/href="\/storefront\/onsite\/reader-test"/);
+ assert.match(mixed,/charges \$1 with no automatic refund/);
+ const all=await results({});
+ assert.match(all,/Online checkout checks<\/dt><dd data-ok="true">Passed/);
+ assert.match(all,/Reader checkout checks<\/dt><dd data-ok="true">Passed/);
+ for(const markup of [mixed,all]){
+  assert.match(markup,/Only the app shows pairing status/);
+  for(const value of [config.accessToken,config.applicationId,config.merchantId,config.locationId,customer.email_address,customer.id])assert(!markup.includes(value));
+ }
 });

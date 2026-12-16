@@ -8,7 +8,7 @@ import {checkoutOrigin} from './security';
 import {liveSquareConfig} from './square';
 import {SquareCustomerDirectory} from './square-customer-directory';
 
-export type EnrollmentReadinessFlags={approvedPlanCheckout:boolean;squareCustomerSync:boolean;onsiteCheckout:boolean;posCheckout:boolean;posCallbackRegistered:boolean;posBindingVerified:boolean;applePayCheckout:boolean;applePayDomainVerified:boolean;onsiteReady:boolean;posReady:boolean;applePayReady:boolean};
+export type EnrollmentReadinessFlags={approvedPlanCheckout:boolean;squareCustomerSync:boolean;squareEstimateSync:boolean;onsiteCheckout:boolean;posCheckout:boolean;posCallbackRegistered:boolean;posBindingVerified:boolean;applePayCheckout:boolean;applePayDomainVerified:boolean;onsiteReady:boolean;posReady:boolean;applePayReady:boolean};
 type LocalAssociation={present:boolean;bytes?:Uint8Array};
 type SquareReader=Pick<EnrollmentSquare,'config'|'confirmCapabilities'|'customer'>;
 type PosReader=Pick<EnrollmentPos,'config'|'confirmCapabilities'>;
@@ -22,13 +22,27 @@ const maxAssociationBytes=65536;
 const intendedLocation='LZHEADM1EPGTB';
 const intendedCustomer='5R6JTXE302FTTWP39RZS6CP9ZW';
 const intendedEmailDigest='8f3ffe13a2418fed311774806c824142e2290c332d88c611874215580210119f';
-const flagKeys=['approvedPlanCheckout','squareCustomerSync','onsiteCheckout','posCheckout','posCallbackRegistered','posBindingVerified','applePayCheckout','applePayDomainVerified','onsiteReady','posReady','applePayReady'] as const;
+const flagKeys=['approvedPlanCheckout','squareCustomerSync','squareEstimateSync','onsiteCheckout','posCheckout','posCallbackRegistered','posBindingVerified','applePayCheckout','applePayDomainVerified','onsiteReady','posReady','applePayReady'] as const;
 function flags():EnrollmentReadinessFlags{
- return {approvedPlanCheckout:process.env.SAMSON_APPROVED_PLAN_CHECKOUT==='1',squareCustomerSync:process.env.SAMSON_SQUARE_CUSTOMER_SYNC==='1',onsiteCheckout:onsiteCheckoutReady(),posCheckout:process.env.SAMSON_POS_CHECKOUT==='1',posCallbackRegistered:process.env.SAMSON_POS_CALLBACK_REGISTERED==='1',posBindingVerified:process.env.SAMSON_POS_BINDING_VERIFIED==='1',applePayCheckout:process.env.SAMSON_APPLE_PAY_CHECKOUT==='1',applePayDomainVerified:process.env.SAMSON_APPLE_PAY_DOMAIN_VERIFIED==='1',onsiteReady:onsiteCheckoutReady()&&process.env.SAMSON_APPROVED_PLAN_CHECKOUT==='1'&&process.env.SAMSON_SQUARE_CUSTOMER_SYNC==='1',posReady:posCheckoutReady(),applePayReady:applePayCheckoutReady()};
+ const approvedPlanCheckout=process.env.SAMSON_APPROVED_PLAN_CHECKOUT==='1';
+ const squareCustomerSync=process.env.SAMSON_SQUARE_CUSTOMER_SYNC==='1';
+ const onsiteCheckout=onsiteCheckoutReady();
+ return {
+  approvedPlanCheckout,squareCustomerSync,onsiteCheckout,
+  squareEstimateSync:squareCustomerSync&&process.env.SAMSON_SQUARE_ESTIMATE_SYNC==='1',
+  posCheckout:process.env.SAMSON_POS_CHECKOUT==='1',
+  posCallbackRegistered:process.env.SAMSON_POS_CALLBACK_REGISTERED==='1',
+  posBindingVerified:process.env.SAMSON_POS_BINDING_VERIFIED==='1',
+  applePayCheckout:process.env.SAMSON_APPLE_PAY_CHECKOUT==='1',
+  applePayDomainVerified:process.env.SAMSON_APPLE_PAY_DOMAIN_VERIFIED==='1',
+  onsiteReady:onsiteCheckout&&approvedPlanCheckout&&squareCustomerSync,
+  posReady:posCheckoutReady(),applePayReady:applePayCheckoutReady(),
+ };
 }
 function safeFlags(read:()=>EnrollmentReadinessFlags){
  const result=Object.fromEntries(flagKeys.map(key=>[key,false])) as EnrollmentReadinessFlags;
  try{const value=read();for(const key of flagKeys)result[key]=value[key]===true}catch{}
+ result.squareEstimateSync=result.squareCustomerSync&&result.squareEstimateSync;
  result.onsiteReady=result.onsiteReady&&result.approvedPlanCheckout&&result.squareCustomerSync&&result.onsiteCheckout;
  return result;
 }
@@ -122,7 +136,7 @@ export async function inspectEnrollmentReadiness(dependencies:EnrollmentReadines
   }catch{}
  }catch{}
  await association;
- const production=result.environment==='production'&&result.checks.configurationValid&&result.checks.intendedAccountVerified&&result.checks.futureBillingPermissionsVerified;
+ const production=result.environment==='production'&&result.checks.configurationValid&&result.checks.intendedAccountVerified&&result.checks.directoryPermissionsVerified&&result.checks.futureBillingPermissionsVerified;
  result.posPreflightPassed=production&&result.checks.posReadPermissionsVerified&&currentFlags.approvedPlanCheckout&&currentFlags.squareCustomerSync&&currentFlags.onsiteCheckout&&currentFlags.posCheckout&&currentFlags.posCallbackRegistered&&currentFlags.posBindingVerified&&currentFlags.posReady;
  result.applePayPreflightPassed=production&&result.checks.applePayAssociationPubliclyVerified&&currentFlags.approvedPlanCheckout&&currentFlags.squareCustomerSync&&currentFlags.applePayCheckout&&currentFlags.applePayDomainVerified&&currentFlags.applePayReady;
  return result;

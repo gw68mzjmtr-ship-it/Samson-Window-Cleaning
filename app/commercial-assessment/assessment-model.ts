@@ -1,4 +1,5 @@
 import {commercialAssessmentConsentVersion,commercialAssessmentContactText} from '../estimate-square-consent';
+import {validateIntakePhone} from '../intake-phone';
 export {commercialAssessmentConsentVersion,commercialAssessmentContactText} from '../estimate-square-consent';
 export const commercialPropertyTypes=['Small commercial property','Larger single-story commercial building','HOA / community','Multiple commercial buildings','Other / unsure'] as const;
 export const commercialAssessmentScopes=['Commercial exterior glass','Commercial exterior and interior glass','HOA clubhouse / common areas','Other / need help defining scope'] as const;
@@ -17,7 +18,8 @@ export function prepareCommercialAssessment(value:unknown):CommercialAssessmentD
  if(input.website||input.contactConsent!==true)throw Error('Allow Samson to contact you about your assessment.');
  if(typeof input.requestKey!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(input.requestKey))throw Error('Refresh the assessment form before trying again.');
  const name=text(input,'name',100,true),organization=text(input,'organization',160,true),email=text(input,'email',200,true).toLowerCase(),phone=text(input,'phone',50,true),address=text(input,'address',500,true);
- if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||!/^[+\d().\-\s]+$/.test(phone)||phone.replace(/\D/g,'').length<10||phone.replace(/\D/g,'').length>15)throw Error('Review your email and phone number.');
+ validateIntakePhone(phone);
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw Error('Review your email address.');
  const type=text(input,'type',100,true),scope=text(input,'scope',200,true),frequency=text(input,'frequency',100)||'Not sure yet';
  if(!commercialPropertyTypes.includes(type as typeof commercialPropertyTypes[number])||!commercialAssessmentScopes.includes(scope as typeof commercialAssessmentScopes[number])||!commercialAssessmentFrequencies.includes(frequency as typeof commercialAssessmentFrequencies[number]))throw Error('Choose the property, scope and frequency options.');
  return {requestKey:input.requestKey.toLowerCase(),name,organization,email,phone,address,type:type as CommercialAssessmentDetails['type'],buildings:text(input,'buildings',200),scope:scope as CommercialAssessmentDetails['scope'],frequency:frequency as CommercialAssessmentDetails['frequency'],timing:text(input,'timing',200),role:text(input,'role',200),media:text(input,'media',1000,false,true),details:text(input,'details',2000,false,true),contactConsent:true,consentVersion:commercialAssessmentConsentVersion,consentText:commercialAssessmentContactText};

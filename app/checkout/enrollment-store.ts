@@ -1,12 +1,13 @@
 import {randomBytes} from 'node:crypto';
 import {sharedDatabase} from '../zoho-trial/runtime-store';
+import {storefrontSignupConsentVersion} from '../storefront-signup-consent';
 import type {StorefrontSignup} from '../storefront-signup-model';
 import {normalizeApprovedPlan,verifyApprovedPlan,type ApprovedPlan} from './approved-plan-model';
 import {enrollmentLink} from './enrollment-access';
 import {enrollmentPaymentReference} from './enrollment-square';
 
 export type EnrollmentStatus='approved'|'signed'|'processing'|'active'|'setup_review'|'superseded';
-export type Enrollment={id:string;signupId:string;planHash:string;plan:ApprovedPlan;customer:StorefrontSignup['customer'];status:EnrollmentStatus;createdAt:string;approvedAt:string;paymentReference:string;delivery?:'email'|'onsite';initialRoute?:'online-card'|'pos'|'apple-pay';signed?:{signerName:string;acceptedAt:string;planHash:string;electronicConsent:true;automaticBillingConsent:true};customerId?:string;customerSource?:'signup';paymentAttemptedAt?:string;paymentId?:string;receiptUrl?:string;cardId?:string;cardStoreAttemptedAt?:string;cardStoreReview?:boolean;initialRouteReservedAt?:string;posAttemptId?:string;posAttemptedAt?:string;posConflictAt?:string;regularCardConsent?:{acceptedAt:string;planHash:string;monthlyTotalCents:number;nextBillingDate:string;version:string;text:string;customerId:string;cardId?:string};planId?:string;variationId?:string;subscriptionAttemptedAt?:string;subscriptionId?:string;subscriptionStatus?:string;lastError?:string;lastProviderCheck?:string};
+export type Enrollment={id:string;requiresSignupLink?:boolean;signupId:string;planHash:string;plan:ApprovedPlan;customer:StorefrontSignup['customer'];status:EnrollmentStatus;createdAt:string;approvedAt:string;paymentReference:string;delivery?:'email'|'onsite';initialRoute?:'online-card'|'pos'|'apple-pay';signed?:{signerName:string;acceptedAt:string;planHash:string;electronicConsent:true;automaticBillingConsent:true};customerId?:string;customerSource?:'signup';paymentAttemptedAt?:string;paymentId?:string;receiptUrl?:string;cardId?:string;cardStoreAttemptedAt?:string;cardStoreReview?:boolean;initialRouteReservedAt?:string;posAttemptId?:string;posAttemptedAt?:string;posConflictAt?:string;regularCardConsent?:{acceptedAt:string;planHash:string;monthlyTotalCents:number;nextBillingDate:string;version:string;text:string;customerId:string;cardId?:string};planId?:string;variationId?:string;subscriptionAttemptedAt?:string;subscriptionId?:string;subscriptionStatus?:string;lastError?:string;lastProviderCheck?:string};
 export type EnrollmentSql=ReturnType<typeof sharedDatabase>;
 export async function readSignup(id:string,sql:EnrollmentSql=sharedDatabase()):Promise<StorefrontSignup>{
  if(!/^[a-f0-9]{48}$/.test(id))throw Error('Invalid request');
@@ -43,7 +44,7 @@ export async function approvePlan(input:unknown,options:ApprovalDeliveryOptions=
   if(prior&&(prior.initialRouteReservedAt||prior.cardStoreAttemptedAt||prior.posAttemptedAt||prior.posAttemptId))throw Error('A payment route or card setup already exists. Review it before changing this plan.');
   if(prior&&!['approved','signed'].includes(prior.status))throw Error('A payment or billing setup already exists. Review it in Square before changing this plan.');
   const id=randomBytes(24).toString('hex'),now=new Date().toISOString();
-  const record:Enrollment={id,signupId:signup.id,planHash:plan.hash,plan,customer:signup.customer,status:'approved',createdAt:now,approvedAt:now,paymentReference:enrollmentPaymentReference(id),delivery,initialRoute};
+  const record:Enrollment={id,signupId:signup.id,...(signup.consentVersion===storefrontSignupConsentVersion?{requiresSignupLink:true}:{}),planHash:plan.hash,plan,customer:signup.customer,status:'approved',createdAt:now,approvedAt:now,paymentReference:enrollmentPaymentReference(id),delivery,initialRoute};
   await sql.unsafe('BEGIN');try{
    if(prior)await sql`UPDATE samson_plan_enrollments SET status='superseded',record=jsonb_set(record,'{status}','"superseded"'::jsonb),updated_at=now() WHERE id=${prior.id} AND status IN ('approved','signed')`;
    if(delivery==='onsite')await sql`INSERT INTO samson_plan_enrollments(id,signup_id,plan_hash,status,record,created_at,agreement_email_status) VALUES(${id},${signup.id},${plan.hash},${record.status},${sql.json(record)},${now},'none')`;

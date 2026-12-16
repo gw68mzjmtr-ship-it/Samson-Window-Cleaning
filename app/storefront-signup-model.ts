@@ -1,6 +1,7 @@
 import {calculateCommercialQuote,interiorPanes,schedules,storefrontPlans} from './commercial-pricing';
 import {parseStorefrontSelection,type StorefrontSelection} from './storefront-model';
 import {parseCustomer,type BookingCustomer} from './zoho-trial/booking-workflow';
+import {validateIntakePhone} from './intake-phone';
 import {storefrontSignupConsentVersion,storefrontSignupContactText} from './storefront-signup-consent';
 export {storefrontSignupConsentVersion,storefrontSignupContactText} from './storefront-signup-consent';
 
@@ -35,6 +36,7 @@ export function prepareStorefrontSignup(value:unknown):StorefrontSignupDetails{
  const input=value as Record<string,unknown>;
  if(input.website||input.contactConsent!==true)throw Error('Allow Samson to contact you about your selected services.');
  if(typeof input.requestKey!=='string'||!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(input.requestKey))throw Error('Refresh the signup form before trying again.');
+ validateIntakePhone((input.customer as {phone?:unknown}|null)?.phone);
  const customer=parseCustomer(input.customer);
  if(!customer.businessName)throw Error('Enter your business name.');
  const selection=parseStorefrontSelection(input.selection);

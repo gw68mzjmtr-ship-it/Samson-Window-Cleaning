@@ -3,3 +3,17 @@
 @media(max-width:700px){.soHeader{align-items:flex-start;gap:12px}.soBrand img{width:190px;height:59px}.soHeader nav{justify-content:flex-end;gap:2px 12px}.soHeader nav a{font-size:12px}.soPanel{padding:22px}.soSteps{gap:9px}.soSteps li{padding:12px;gap:8px;flex-direction:column;align-items:flex-start;font-size:12px}.soPreviewPlans{grid-template-columns:repeat(2,minmax(0,1fr))}.soPreviewFields{grid-template-columns:1fr;gap:0}.soPreviewTotals{padding:17px}.soIntro{padding-top:30px}}
 @media(max-width:480px){.soPage{padding:16px 14px 38px}.soHeader{flex-direction:column;padding-bottom:16px}.soHeader nav{justify-content:flex-start;width:100%;gap:8px 20px}.soPanel{padding:18px}.soPanel h2{font-size:27px}.soSteps{grid-template-columns:1fr;gap:8px}.soSteps li{flex-direction:row;align-items:center;min-height:54px;padding:10px 14px}.soSteps b{height:28px;flex-basis:28px}.soSimulationBanner{padding:14px 16px}.soPrimary,.soSecondary{width:100%;padding:14px 16px;font-size:14px}.soFrequency label{width:100%}.soPreviewPlans{gap:10px}.soPreviewPlan{padding:16px 12px;min-height:180px}.soPreviewPlan>b{font-size:25px}.soPreviewTotals{grid-template-columns:1fr}.soSimulation .soPanel>.soSecondary{margin-left:0}.soPreviewCheck{font-size:13px}.soWorkspace .commercialPlans{padding-top:22px}.soIntro h1{font-size:2.5rem}}
 @media(max-width:350px){.soPreviewPlans{grid-template-columns:1fr}}
+
+.soConnections .soEnvironment{color:#afbdca;margin:24px 0 16px;font-size:.94rem}
+.soEnvironment strong{color:#f1f5f9}
+.soConnectionGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.soConnectionGrid section{min-width:0;border:1px solid #424f5d;border-radius:9px;padding:18px;background:#0b141d}
+.soConnectionGrid h3{margin:0 0 12px;color:#fff;font-size:1.08rem;line-height:1.4}
+.soConnectionGrid dl{margin:0}
+.soConnectionGrid dl div{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:.92rem;line-height:1.5;padding:10px 0;border-top:1px solid #2f3e4f}
+.soConnectionGrid dd{margin:0;color:#f4cc78;font-weight:700}
+.soConnectionGrid dd[data-ok=true]{color:#8de4bc}
+.soConnectionGrid p{font-size:.9rem;color:#b8c7d5;margin:16px 0 0}
+.soConnectionGrid a{display:inline-flex;align-items:center;min-height:48px;font-size:.92rem;font-weight:700;margin-top:6px}
+.soConnectionGrid .soReaderCost{margin:0;color:#f4cc78;font-size:.85rem}
+@media(min-width:760px) and (max-width:1080px){.soConnectionGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.soConnectionGrid section:first-child{grid-column:1/-1}.soConnectionGrid section:first-child dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}}

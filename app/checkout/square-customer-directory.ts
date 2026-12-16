@@ -99,7 +99,32 @@ export class SquareCustomerDirectory{
   const profile=await this.verifyCustomer(id,contact),old=profile.note===undefined?'':profile.note;
   if(typeof old!=='string')review('note_changed');
   const marker='[Samson website signup '+this.reference(source)+']';if(old.includes(marker))return;
-  const addition=marker+'\n'+summary.trim()+'\nUnsigned service request; no payment or automatic billing authorized.',note=old+(old?'\n\n':'')+addition;
+  const addition=marker+'\n'+summary.trim()+'\nAt submission only: Unsigned service request; no payment or automatic billing authorized.',note=old+(old?'\n\n':'')+addition;
+  await this.writeNote(id,contact,profile,note);
+ }
+ // Replace only a complete, unedited Samson section for this one request.
+ // A retry after a lost response observes the same text and issues no PUT.
+ async updatePlanNote(id:string,source:string,contact:EnrollmentSquareCustomer,summary:string){
+  const reference=this.reference(source);
+  if(!summary.trim()||summary.length>4000||/[\x00-\x09\x0b-\x1f\x7f]/.test(summary))review('note_capacity');
+  const profile=await this.verifyCustomer(id,contact),old=profile.note;
+  if(typeof old!=='string'||!old.includes('[Samson website signup '+reference+']'))review('note_changed');
+  const key=reference.slice(-16),start='[Samson plan '+key+' ',end='[/Samson plan '+key+']';
+  const block=start+digest(summary).slice(0,24)+']\n'+summary+'\n'+end;
+  const a=old.indexOf(start),b=old.indexOf(end);
+  let note:string;
+  if(a===-1&&b===-1)note=block+'\n\n'+old;
+  else{
+   if(a<0||b<a||old.lastIndexOf(start)!==a||old.lastIndexOf(end)!==b)review('note_changed');
+   const previous=old.slice(a+start.length,b);
+   const body=previous.slice(previous.indexOf(']\n')+2,-1);
+   if(previous!==digest(body).slice(0,24)+']\n'+body+'\n')review('note_changed');
+   note=old.slice(0,a)+block+old.slice(b+end.length);
+  }
+  if(note===old)return;
+  await this.writeNote(id,contact,profile,note);
+ }
+ private async writeNote(id:string,contact:EnrollmentSquareCustomer|SquareDirectoryContact,profile:Wire,note:string){
   if(note.length>12000)review('note_capacity');
   if(!Number.isSafeInteger(profile.version)||profile.version<0)review('invalid_customer');
   const updated=(await this.request('customers/'+encodeURIComponent(customerId(id)),'PUT',{version:profile.version,note})).customer;

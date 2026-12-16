@@ -160,3 +160,18 @@ test('the bounded drain resumes both due typed leads and leaves future or comple
  assert.deepEqual(await sync.drainSquareEstimateSync({enabled:true,sql:db.sql,directory:d.value,now:db.now}),{configured:true,checked:1});assert.equal(state(db).status,'synced');assert.equal(state(db,'commercial').status,'syncing');db.advance(120000);assert.deepEqual(await sync.drainSquareEstimateSync({enabled:true,sql:db.sql,directory:d.value,now:db.now}),{configured:true,checked:1});assert.equal(state(db,'commercial').status,'synced');assert.equal(d.calls.filter(c=>c.method==='resolve').length,1);assert.equal(db.locks.size,0);assert.deepEqual(await sync.drainSquareEstimateSync({enabled:true,sql:db.sql,directory:d.value,now:db.now}),{configured:true,checked:0});
 });
 
+
+test('only a new consented lead is retained locally while Square delivery is paused',async()=>{
+ delete process.env.SAMSON_SQUARE_ESTIMATE_SYNC;
+ try{
+  for(const kind of ['residential','commercial']){
+   const db=database(),lead=db.records[kind].get(id);
+   await sync.queueSquareEstimateSync(kind,{...lead,contactConsent:false},db.sql,true);
+   assert.equal(db.rows.size,0);
+   await sync.queueSquareEstimateSync(kind,lead,db.sql,true);
+   assert.equal(state(db,kind).status,'queued');
+   assert.equal((await sync.drainSquareEstimateSync({sql:db.sql})).configured,false);
+   assert.equal(db.identities.size,0);
+  }
+ }finally{process.env.SAMSON_SQUARE_ESTIMATE_SYNC='1'}
+});

@@ -103,3 +103,34 @@ test('long lead descriptions are retained within explicit local summary and cumu
  const f=fixture({customers:[profile()]}),summary='Assessment details: '+'x'.repeat(5800);await f.provider.appendSignupNote('customer-one',source,contact,summary);const note=writes(f)[0].body.note;assert(note.includes(summary));assert(note.length>5900&&note.length<12000);
  const tooLong=fixture({customers:[profile()]});await assert.rejects(()=>tooLong.provider.appendSignupNote('customer-one',source,contact,'x'.repeat(6001)),isReview('note_capacity'));assert.equal(writes(tooLong).length,0);
 });
+
+test('plan updates replace only their own portion, preserve staff and other leads and support a lost response',async()=>{
+ let lost=false;
+ const f=fixture({customers:[profile()],alter(call){
+  if(lost&&call.method==='PUT'){lost=false;throw Error('Response lost after provider write')}
+ }});
+ const id=profile().id;
+ await assert.rejects(f.provider.updatePlanNote(id,source,contact,'Example scope'),isReview('note_changed'));
+ await f.provider.appendSignupNote(id,source,contact,'Original quote');
+ await f.provider.appendSignupNote(id,'e'.repeat(48),contact,'Other lead');
+ const staff='\n\nStaff note after the managed section';
+ const original=f.saved.get(id).note;
+ lost=true;
+ await assert.rejects(f.provider.updatePlanNote(id,source,contact,'Plan approved'),generic);
+ const before=writes(f).length;
+ await f.provider.updatePlanNote(id,source,contact,'Plan approved');
+ assert.equal(writes(f).length,before);
+ f.saved.get(id).note+=staff;
+ await f.provider.updatePlanNote(id,source,contact,'Monthly setup confirmed');
+ const final=f.saved.get(id).note;
+ assert(!final.includes('Plan approved'));assert(final.endsWith(original+staff));
+ assert.equal(final.split('Monthly setup confirmed').length,2);
+ assert.deepEqual(Object.keys(writes(f).at(-1).body).sort(),['note','version']);
+ f.saved.get(id).note=final.replace('Monthly setup confirmed','Staff correction');
+ await assert.rejects(f.provider.updatePlanNote(id,source,contact,'New details'),isReview('note_changed'));
+ f.saved.get(id).note=final+'x'.repeat(12000);
+ await assert.rejects(f.provider.updatePlanNote(id,source,contact,'New details'),isReview('note_capacity'));
+ f.saved.get(id).email_address='other@example.invalid';
+ await assert.rejects(f.provider.updatePlanNote(id,source,contact,'New details'),isReview('identity_conflict'));
+ assert.equal(writes(f).length,before+1);
+});

@@ -2,6 +2,7 @@
 import {useRef,useState,type FormEvent} from 'react';
 import {useRouter} from 'next/navigation';
 import {residentialEstimateConsentVersion,residentialEstimateContactText} from '../estimate-square-consent';
+import {intakePhone,reviewPhoneMessage} from '../intake-phone';
 import './residential-photos.css';
 
 type HomePhoto={name:string;mime:'image/jpeg';base64:string};
@@ -51,6 +52,8 @@ export default function EstimateRequest(){
   async function submit(event:FormEvent<HTMLFormElement>){
     event.preventDefault();
     if(busy||saved||preparingPhotos||!contactConsent)return;
+    const phone=intakePhone(customer.phone);
+    if(phone.error){setError(phone.error);return}
     const body=JSON.stringify({customer,scope,details,contactConsent,consentVersion:residentialEstimateConsentVersion,website,photos});
     if(attempt.current?.body!==body)attempt.current={body,key:crypto.randomUUID()};
     setBusy(true);
@@ -89,6 +92,7 @@ export default function EstimateRequest(){
       <div className="assessmentFields">{(Object.keys(customer) as (keyof typeof customer)[]).map(key=><label key={key} className={key==='street'?'assessmentFull':undefined}>
         {({name:'Your name',email:'Email',phone:'Phone',street:'Property address',city:'City',state:'State',zip:'ZIP code'})[key]}
         <input required maxLength={200} type={key==='email'?'email':key==='phone'?'tel':'text'} autoComplete={({name:'name',email:'email',phone:'tel',street:'street-address',city:'address-level2',state:'address-level1',zip:'postal-code'})[key]} value={customer[key]} onChange={event=>setCustomer({...customer,[key]:event.target.value})}/>
+        {key==='phone'&&intakePhone(customer.phone).review&&<small role="status">{reviewPhoneMessage}</small>}
       </label>)}
         <label className="assessmentFull">What would you like cleaned?<select value={scope} onChange={event=>setScope(event.target.value)}><option value="exterior">Exterior windows</option><option value="inside-and-out">Interior and exterior windows</option><option value="unsure">Help me decide</option></select></label>
         <label className="assessmentFull">Tell us about your home (optional)<textarea rows={4} maxLength={2000} value={details} onChange={event=>setDetails(event.target.value)} placeholder="Approximate home size, window count, number of stories, access details, or links to photos of the windows"/></label>

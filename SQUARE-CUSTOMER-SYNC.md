@@ -33,3 +33,13 @@ The hosted history audit before activation found four residential requests (two 
 Safe extension tests: `node --test square-estimate-sync.test.cjs residential-estimate.test.cjs commercial-assessment.test.cjs square-customer-sync.test.cjs square-customer-directory.test.cjs storefront-signup.test.cjs storefront-signup-flow.test.cjs approved-enrollment-service.test.cjs enrollment-square.test.cjs enrollment-store.test.cjs live-checkout-security.test.cjs`.
 
 Hosted lead-only provider check: `node scripts/verify-square-estimate-sync-sandbox.cjs --sandbox-only`. It verifies both fictional intake profiles, long request notes, note replay, saved customer reuse and freeform commercial address handling. Its transport allows only sandbox customer/location endpoints.
+
+## New storefront approvals and automatic status updates
+
+The signup, in-person, home estimate and commercial/HOA handlers save a directory job in the same database transaction as a new consented request. A paused connection keeps new jobs locally. No worker sends contacts unless SAMSON_SQUARE_CUSTOMER_SYNC is on. Estimates also require SAMSON_SQUARE_ESTIMATE_SYNC. There is no bulk import. A phone number that cannot safely identify a US directory customer or a conflicting email/phone match needs manual review.
+
+New v4 storefront requests also disclose plan updates. Migration 018 adds a retry ledger. The minute worker uses the original verified customer mapping and the current enrollment to maintain one section of the Square customer note per signup. It updates approved services, first and monthly totals with tax, first recurring date, signing progress, payment review and confirmed setup. The original estimate remains dated. A revised plan replaces only the managed section. Never edit that section manually. Other notes remain intact. If the section is edited, too long or ambiguous, check the private request and Square customer before taking further action.
+
+The update is independent of billing. It cannot create payments, save cards, change a subscription or reissue a Reader handoff. Existing requests retain their consent and terms. No photos, private website links, signature text or billing credentials belong in the directory. Check the Square subscription itself for changes made after enrollment.
+
+On the private on-site page, use **Check connection** to verify customer sync settings and directory permissions. For individual requests use the owner review page. An unavailable provider, interrupted response or restart leaves work queued for retry. The tests use an isolated local database and a fictional Square transport.

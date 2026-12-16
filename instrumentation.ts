@@ -9,6 +9,7 @@ export async function register(){
   try{
     try{const {drainEstimateNotifications}=await import('./app/checkout/estimate-notifications');await drainEstimateNotifications()}catch{console.warn('An estimate notification needs attention; other checks continue.')}
     try{const {drainSquareCustomerSync}=await import('./app/checkout/square-customer-sync');await drainSquareCustomerSync()}catch{console.warn('A Square customer sync needs attention; other checks continue.')}
+    try{const {drainSquarePlanSync}=await import('./app/checkout/square-plan-sync');await drainSquarePlanSync()}catch{console.warn('A Square plan update needs attention; other checks continue.')}
     try{const {drainSquareEstimateSync}=await import('./app/checkout/square-estimate-sync');await drainSquareEstimateSync()}catch{console.warn('A Square estimate contact sync needs attention; other checks continue.')}
     try{const {drainAgreementEmails}=await import('./app/checkout/agreement-emails');await drainAgreementEmails()}catch{console.warn('An approved agreement email needs attention; other checks continue.')}
     try{const {resumeEnrollmentSetups}=await import('./app/checkout/enrollment-service');await resumeEnrollmentSetups()}catch{console.warn('An approved-plan billing setup needs attention; other checks continue.')}

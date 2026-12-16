@@ -27,7 +27,7 @@ export function squareEstimateContact(kind:SquareEstimateKind,record:Lead):Squar
  // The assessment asks for a freeform site address. Do not invent city/state/ZIP.
  return SquareCustomerDirectory.normalizeContact({name:lead.name,businessName:lead.organization,email:lead.email,phone:lead.phone,address:{address_line_1:lead.address,country:'US'}});
 }
-function safeNote(value:string){return value.replace(/(?:https?:\/\/|www\.|\/\/)[^\s<>]+/gi,'[link retained in private request]').replace(/\/(?:storefront\/(?:review|enroll)|residential-estimate\/review|commercial-assessment\/review)[^\s<>]*/gi,'[private link omitted]').replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g,' ')}
+function safeNote(value:string){return value.replace(/(?:\d[ -]?){13,19}/g,'(number omitted)').replace(/\b(?:(?:access|token|key)=|(?:cnon|ccof|verf):)\S*/gi,'(private detail omitted)').replace(/(?:https?:\/\/|www\.|\/\/)[^\s<>]+/gi,'[link retained in private request]').replace(/\/(?:storefront\/(?:review|enroll)|residential-estimate\/review|commercial-assessment\/review)[^\s<>]*/gi,'[private link omitted]').replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g,' ')}
 export function squareEstimateSummary(kind:SquareEstimateKind,record:Lead){
  requireSource(kind,record.id);
  const header=[kind==='residential'?'Residential one-time estimate requested.':'Commercial / HOA assessment requested.','Unpriced lead; not booked or paid. No Subscription or card authorization.','Submitted '+record.createdAt+'; request '+record.id+'.'];
@@ -35,9 +35,11 @@ export function squareEstimateSummary(kind:SquareEstimateKind,record:Lead){
  const note=safeNote([...header,...lines,'Full request and any photos remain in Samson’s private review.'].join('\n'));
  return note.length<=5900?note:note.slice(0,5800)+'\n[Excerpt only; full details retained in private request.]';
 }
-export async function queueSquareEstimateSync(kind:SquareEstimateKind,record:Lead,sql:EnrollmentSql){
+export async function queueSquareEstimateSync(kind:SquareEstimateKind,record:Lead,sql:EnrollmentSql,newlyInserted=false){
  requireSource(kind,record.id);
- if(!squareEstimateSyncEnabled()||!squareEstimateConsent(kind,record))return;
+ // Preserve the consented job during a delivery pause. It cannot leave
+ // the website until both flags are on. No historical sweep.
+ if((!newlyInserted&&!squareEstimateSyncEnabled())||!squareEstimateConsent(kind,record))return;
  await sql`INSERT INTO samson_square_estimate_sync(source_kind,source_id,residential_id,commercial_id,fingerprint) VALUES(${kind},${record.id},${kind==='residential'?record.id:null},${kind==='commercial'?record.id:null},${record.fingerprint}) ON CONFLICT(source_kind,source_id) DO NOTHING`;
 }
 async function readRow(kind:SquareEstimateKind,id:string,sql:EnrollmentSql):Promise<Row|null>{requireSource(kind,id);const rows=await sql`SELECT * FROM samson_square_estimate_sync WHERE source_kind=${kind} AND source_id=${id}`;return rows.length===1?rows[0] as Row:null}

@@ -11,6 +11,7 @@ const storeModule=new Module('enrollment-store');
 storeModule.require=name=>{
  if(name==='node:crypto')return require(name);
  if(name==='../zoho-trial/runtime-store')return {sharedDatabase:()=>{assert(currentDatabase,'Unexpected live database access');return currentDatabase.sql}};
+ if(name==='../storefront-signup-consent')return load('app/storefront-signup-consent.ts');
  if(name==='./approved-plan-model')return model;
  if(name==='./enrollment-access')return {enrollmentLink:id=>'https://plans.example/storefront/enroll?id='+id+'#access=fictional-enrollment-access'};
  if(name==='./enrollment-square')return {enrollmentPaymentReference:id=>'ENROLL-'+createHash('sha256').update(id).digest('hex').slice(0,32)};

@@ -4,6 +4,7 @@ import {calculateCommercialQuote,storefrontPlans,schedules} from './commercial-p
 import type {StorefrontSelection} from './storefront-model';
 import {StorefrontSignupFlow,canonicalStorefrontSelection,type StorefrontSignupPhoto} from './storefront-signup-flow';
 import {storefrontSignupContactText} from './storefront-signup-consent';
+import {intakePhone,reviewPhoneMessage} from './intake-phone';
 import type {StorefrontSignup as SavedStorefrontSignup} from './storefront-signup-model';
 import './storefront/enroll/enrollment.css';
 
@@ -107,6 +108,7 @@ export default function StorefrontSignup({selection,onLockChange,onsite=false,on
         <div className="sfCustomerFields">{(Object.keys(customer) as (keyof typeof customer)[]).map(key=><label key={key}>
           {({businessName:'Business name',name:'Contact name',email:'Email',phone:'Phone',street:'Service address',city:'City',state:'State',zip:'ZIP code'})[key]}
           <input required maxLength={key==='businessName'?160:200} type={key==='email'?'email':key==='phone'?'tel':'text'} autoComplete={({businessName:'organization',name:'name',email:'email',phone:'tel',street:'street-address',city:'address-level2',state:'address-level1',zip:'postal-code'})[key]} value={customer[key]} onChange={event=>setCustomer({...customer,[key]:event.target.value})}/>
+          {key==='phone'&&intakePhone(customer.phone).review&&<small role="status">{reviewPhoneMessage}</small>}
         </label>)}</div>
         <div className="sfPhotoUpload" role="group" aria-labelledby="storefront-photos-title">
           <p className="sfPhotoHeading" id="storefront-photos-title">Storefront photos <span>(optional, up to three)</span></p>

@@ -22,12 +22,12 @@ function database(){
  }
  return {sql:connection(),records,events,connections,signup:savedSignup,failNextInsert:()=>failInsert=true};
 }
-function store(db){return mocked('app/checkout/enrollment-store.ts',{'../zoho-trial/runtime-store':{sharedDatabase:()=>db.sql},'./approved-plan-model':plans,'./enrollment-access':{enrollmentLink:id=>'https://onsite.example/storefront/enroll?id='+id+'#access=fictional-customer-capability'},'./enrollment-square':{enrollmentPaymentReference:id=>'ENROLL-'+id.slice(0,32)}})}
+function store(db){return mocked('app/checkout/enrollment-store.ts',{'../storefront-signup-consent':model,'../zoho-trial/runtime-store':{sharedDatabase:()=>db.sql},'./approved-plan-model':plans,'./enrollment-access':{enrollmentLink:id=>'https://onsite.example/storefront/enroll?id='+id+'#access=fictional-customer-capability'},'./enrollment-square':{enrollmentPaymentReference:id=>'ENROLL-'+id.slice(0,32)}})}
 const mutations=db=>db.events.filter(event=>/^(?:INSERT|UPDATE)/.test(event.statement));
 
 test('normal approval still queues email and untrusted input cannot select onsite delivery or a POS route',async()=>{
  const db=database(),api=store(db),result=await api.approvePlan({...approval(),delivery:'onsite',initialRoute:'pos',sourceId:'cnon:must-never-be-stored'}),row=db.records.get(result.id);
- assert.equal(row.emailStatus,'queued');assert.equal(row.record.delivery,'email');assert.equal(row.record.initialRoute,'online-card');assert(!JSON.stringify(row.record).includes('cnon:'));assert.equal(row.record.plan.initialTaxCents,428);assert.equal(row.record.plan.initialTotalCents,6328);assert.equal(row.record.plan.monthlyTaxCents,355);assert.equal(row.record.plan.monthlyTotalCents,5255);assert.equal(row.record.status,'approved');assert.equal(row.record.signed,undefined);assert.match(result.link,/#access=fictional-customer-capability$/);
+ assert.equal(row.record.requiresSignupLink,true);assert.equal(row.emailStatus,'queued');assert.equal(row.record.delivery,'email');assert.equal(row.record.initialRoute,'online-card');assert(!JSON.stringify(row.record).includes('cnon:'));assert.equal(row.record.plan.initialTaxCents,428);assert.equal(row.record.plan.initialTotalCents,6328);assert.equal(row.record.plan.monthlyTaxCents,355);assert.equal(row.record.plan.monthlyTotalCents,5255);assert.equal(row.record.status,'approved');assert.equal(row.record.signed,undefined);assert.match(result.link,/#access=fictional-customer-capability$/);
  const priorWrites=mutations(db).length;assert.equal((await api.approvePlan(approval())).id,result.id);assert.equal(mutations(db).length,priorWrites);assert(db.connections.filter(c=>c.reserved).every(c=>c.released));
 });
 
@@ -109,7 +109,7 @@ test('onsite signup recomputes the selected menu and saves private photos before
 });
 
 test('onsite signup uses current Square contact consent without granting signature or billing permission',async()=>{
- const f=routeFixture(),response=await f.route.POST(request({action:'signup',...signupInput,automaticBillingConsent:true,signed:{signerName:'forged'}})),result=await response.json();assert.equal(response.status,200);assert.equal(result.signup.consentVersion,model.storefrontSignupConsentVersion);assert.match(result.signup.consentVersion,/-v3$/);assert.equal(result.signup.consentText,model.storefrontSignupContactText);assert.match(result.signup.consentText,/Square/);assert.match(result.signup.consentText,/does not authorize a payment/i);assert.equal(result.signup.selection.subscriptionConsent,false);assert.equal(result.signup.signed,undefined);assert.equal(result.signup.automaticBillingConsent,undefined);assert(!f.calls.some(call=>call.method==='approve'));
+ const f=routeFixture(),response=await f.route.POST(request({action:'signup',...signupInput,automaticBillingConsent:true,signed:{signerName:'forged'}})),result=await response.json();assert.equal(response.status,200);assert.equal(result.signup.consentVersion,model.storefrontSignupConsentVersion);assert.match(result.signup.consentVersion,/-v4$/);assert.match(result.signup.consentText,/signing and payment status/);assert.equal(result.signup.consentText,model.storefrontSignupContactText);assert.match(result.signup.consentText,/Square/);assert.match(result.signup.consentText,/does not authorize a payment/i);assert.equal(result.signup.selection.subscriptionConsent,false);assert.equal(result.signup.signed,undefined);assert.equal(result.signup.automaticBillingConsent,undefined);assert(!f.calls.some(call=>call.method==='approve'));
 });
 
 test('onsite approval uses a trusted no-email option and requires an explicit enabled route',async()=>{

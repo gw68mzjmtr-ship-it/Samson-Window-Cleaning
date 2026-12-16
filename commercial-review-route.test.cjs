@@ -7,13 +7,17 @@ function compile(filename,dependencies){const target=new Module(filename);target
 const access=compile('app/checkout/enrollment-access.ts',{'node:crypto':require('node:crypto'),'./security':{checkoutOrigin:()=>origin}});
 const assessment={id,customer:{name:'Fictional Homeowner',email:'homeowner@example.invalid'},details:'Front and rear windows',scope:'exterior',status:'new'};
 const privateBytes=Buffer.from('fictional-private-image-bytes'),otherBytes=Buffer.from('another-assessment-private-image');
-let calls,mutations,guardRejected,dbRejected,missingEstimate;
-function reset(){calls=[];mutations=0;guardRejected=dbRejected=missingEstimate=false}
+const {squareEstimateCustomerStatus}=require('./scripts/test-module-loader.cjs')('app/checkout/square-estimate-sync.ts');
+let calls,mutations,guardRejected,dbRejected,missingEstimate,syncRows;
+function reset(){calls=[];mutations=0;guardRejected=dbRejected=missingEstimate=false;syncRows=[]}
 reset();
 const sql=async(strings,...values)=>{
  const statement=strings.join('?').replace(/\s+/g,' ').trim();calls.push({statement,values});
  if(!statement.startsWith('SELECT ')){mutations++;throw Error('Unexpected mutation')}
  if(dbRejected)throw Error('private-database-marker');
+ if(statement==='SELECT * FROM samson_square_estimate_sync WHERE source_kind=? AND source_id=?'){
+  assert.deepEqual(values,['commercial',id]);return syncRows;
+ }
  if(statement==='SELECT record,notification_status,notification_sent_at FROM samson_commercial_assessments WHERE id=?'){assert.deepEqual(values,[id]);return missingEstimate?[]:[{record:assessment,notification_status:'sent',notification_sent_at:'2026-12-12T05:00:00Z'}]}
  if(statement==='SELECT id,mime,sort_order FROM samson_commercial_photos WHERE assessment_id=? ORDER BY sort_order'){assert.deepEqual(values,[id]);return [{id:photoId,mime:'image/jpeg',sort_order:0}]}
  if(statement==='SELECT mime,bytes FROM samson_commercial_photos WHERE assessment_id=? AND id=?'){
@@ -24,6 +28,9 @@ const sql=async(strings,...values)=>{
 const route=compile('app/api/checkout/commercial-review/route.ts',{
  '../../../checkout/security':{privateHeaders:{'Cache-Control':'no-store','Referrer-Policy':'no-referrer'},guardCheckout:async req=>{if(guardRejected||req.headers.get('host')!==new URL(origin).host)throw Error('Private guard detail')}},
  '../../../checkout/enrollment-access':access,
+ '../../../checkout/square-estimate-sync':{squareEstimateCustomerStatus:async(kind,sourceId,db)=>{
+  assert.equal(db,sql);return squareEstimateCustomerStatus(kind,sourceId,db);
+ }},
  '../../../zoho-trial/runtime-store':{sharedDatabase:()=>sql},
 });
 test.afterEach(()=>assert.equal(mutations,0,'A commercial review must never mutate data'));
@@ -33,8 +40,28 @@ function request(token,extra={}){const params=new URLSearchParams({id:extra.id??
 const assertPrivate=response=>{assert.equal(response.headers.get('cache-control'),'no-store');assert.equal(response.headers.get('referrer-policy'),'no-referrer')};
 async function assertRefused(response){assert.equal(response.status,403);assertPrivate(response);const body=await response.json();assert.deepEqual(body,{error:'This private commercial assessment review could not be opened. Use the link in your Samson notification email.'});assert(!JSON.stringify(body).includes('private-database-marker'));return body}
 
-test('a commercial-review capability returns only the selected private assessment and photo metadata',async()=>{
- reset();const response=await route.GET(request(commercialToken()));assert.equal(response.status,200);assertPrivate(response);assert.deepEqual(await response.json(),{assessment,photos:[{id:photoId,mime:'image/jpeg',sort_order:0}],notificationStatus:'sent'});assert.equal(calls.length,2);assert(calls.every(call=>call.statement.startsWith('SELECT ')));assert.deepEqual(calls[0].values,[id]);assert.deepEqual(calls[1].values,[id]);
+test('a commercial review includes only the selected assessment, photo metadata and scoped Square status',async()=>{
+ reset();
+ const syncedAt='2026-12-16T07:00:00.000Z';
+ syncRows=[{status:'synced',customer_id:'fictional-commercial',synced_at:syncedAt,account_key:'private-account',identity_key:'private-identity'}];
+ const response=await route.GET(request(commercialToken()));
+ assert.equal(response.status,200);assertPrivate(response);
+ assert.deepEqual(await response.json(),{assessment,photos:[{id:photoId,mime:'image/jpeg',sort_order:0}],notificationStatus:'sent',squareCustomer:{status:'synced',customerId:'fictional-commercial',syncedAt}});
+ assert(calls.every(call=>call.statement.startsWith('SELECT ')));
+ assert.deepEqual(calls.map(call=>call.values),[[id],[id],['commercial',id]]);
+});
+
+test('commercial directory status never exposes an unconfirmed customer ID',async()=>{
+ for(const [rows,expected] of [
+  [[],{status:'none'}],
+  [[{status:'queued',customer_id:'unconfirmed'}],{status:'queued'}],
+  [[{status:'review_required',customer_id:'unconfirmed',last_error:'Check phone number.'}],{status:'review_required',notice:'Check phone number.'}],
+ ]){
+  reset();syncRows=rows;
+  const response=await route.GET(request(commercialToken()));
+  assert.equal(response.status,200);assertPrivate(response);
+  assert.deepEqual((await response.json()).squareCustomer,expected);
+ }
 });
 
 test('a private photo is returned with its validated image MIME and private no-sniff headers',async()=>{

@@ -1,6 +1,7 @@
 'use client';
 import {useRef,useState,type FormEvent} from 'react';
 import {commercialAssessmentConsentVersion,commercialAssessmentContactText} from '../estimate-square-consent';
+import {intakePhone,reviewPhoneMessage} from '../intake-phone';
 import './assessment-photos.css';
 
 type AssessmentPhoto={name:string;mime:'image/jpeg';base64:string};
@@ -29,11 +30,14 @@ async function prepareAssessmentPhoto(file:File):Promise<AssessmentPhoto>{
  }finally{bitmap.close()}
 }
 export default function AssessmentForm(){
+ const [phoneReview,setPhoneReview]=useState(false);
  const [busy,setBusy]=useState(false),[saved,setSaved]=useState(false),[error,setError]=useState(''),[contactConsent,setContactConsent]=useState(false),[website,setWebsite]=useState(''),[photos,setPhotos]=useState<AssessmentPhoto[]>([]),[preparingPhotos,setPreparingPhotos]=useState(false),[photoError,setPhotoError]=useState('');
  const attempt=useRef<{body:string;key:string}|null>(null),photoPreparation=useRef(false);
  async function submit(event:FormEvent<HTMLFormElement>){
   event.preventDefault();if(busy||saved||preparingPhotos||!contactConsent)return;
   const form=new FormData(event.currentTarget),fields=Object.fromEntries(['name','organization','email','phone','address','type','buildings','scope','frequency','timing','role','media','details'].map(key=>[key,String(form.get(key)||'')]));
+  const phone=intakePhone(fields.phone);
+  if(phone.error){setError(phone.error);return}
   const body=JSON.stringify({...fields,contactConsent,consentVersion:commercialAssessmentConsentVersion,website,photos});if(attempt.current?.body!==body)attempt.current={body,key:crypto.randomUUID()};
   setBusy(true);setError('');
   try{
@@ -57,7 +61,7 @@ export default function AssessmentForm(){
     <label>Your name<input name="name" autoComplete="name" required maxLength={100}/></label>
     <label>Business or HOA name<input name="organization" autoComplete="organization" required maxLength={160}/></label>
     <label>Email<input name="email" type="email" autoComplete="email" required maxLength={200}/></label>
-    <label>Phone<input name="phone" type="tel" autoComplete="tel" required maxLength={50}/></label>
+    <label>Phone<input name="phone" type="tel" autoComplete="tel" required maxLength={50} onChange={event=>setPhoneReview(!!intakePhone(event.target.value).review)}/>{phoneReview&&<small role="status">{reviewPhoneMessage}</small>}</label>
     <label className="assessmentFull">Property address<input name="address" autoComplete="street-address" required maxLength={500}/></label>
     <label>Property type<select name="type" required defaultValue=""><option value="" disabled>Select a property type</option><option>Small commercial property</option><option>Larger single-story commercial building</option><option>HOA / community</option><option>Multiple commercial buildings</option><option>Other / unsure</option></select></label>
     <label>Buildings and stories<input name="buildings" placeholder="e.g. 2 buildings, 1 story each" maxLength={200}/></label>

@@ -17,8 +17,10 @@ export function squareContactIdentity(customer:EnrollmentSquareCustomer|SquareDi
  const contact=SquareCustomerDirectory.normalizeContact(customer),emailKey=digest('email:'+contact.email),phoneKey=digest('phone:'+contact.phone);
  return {contact,emailKey,phoneKey,identityKey:digest('samson-square-contact-v1:'+emailKey+':'+phoneKey)};
 }
-export async function queueSquareCustomerSync(signup:StorefrontSignup,sql:EnrollmentSql){
- if(!squareCustomerSyncEnabled())return;
+export async function queueSquareCustomerSync(signup:StorefrontSignup,sql:EnrollmentSql,newlyInserted=false){
+ // The insert transaction may record a job during a delivery pause. Neither
+ // the request handler nor the worker can contact Square while sync is off.
+ if((!newlyInserted&&!squareCustomerSyncEnabled())||signup.contactConsent!==true||signup.selection.subscriptionConsent!==false)return;
  await sql`INSERT INTO samson_square_customer_sync(signup_id,fingerprint) VALUES(${signup.id},${signup.fingerprint}) ON CONFLICT(signup_id) DO NOTHING`;
 }
 async function syncRow(id:string,sql:EnrollmentSql):Promise<SyncRow|null>{
@@ -47,7 +49,9 @@ export function squareSignupSummary(signup:StorefrontSignup){
  const money=(value:number)=>(value/100).toFixed(2);
  const address=[signup.customer.street,signup.customer.city,signup.customer.state,signup.customer.zip].join(', ');
  // No photos, private links, billing authority or card data enter the directory.
- const note=['Website request; pending Samson approval. Not signed or paid.','Business: '+signup.customer.businessName,'Requested base estimate: $'+money(signup.estimate.monthlyCents)+'/month; first $'+money(signup.estimate.firstEstimateCents)+' before tax.',signup.estimate.services.join('; '),'Service address: '+address].join('\n');
+ const note=['Original request ('+signup.createdAt+') — pending Samson approval. Not signed or paid.','Business: '+signup.customer.businessName,'Requested base estimate: $'+money(signup.estimate.monthlyCents)+'/month; one-time $'+money(signup.estimate.oneTimeCents)+'; first $'+money(signup.estimate.firstEstimateCents)+' before tax.',signup.estimate.services.join('; '),'Service address: '+address].join('\n')
+  .replace(/(?:https?:\/\/|www\.|\/\/|\/(?:storefront|checkout|api)\/|\b(?:access|token|key)=|\b(?:cnon|ccof|verf):)\S*/gi,'(private detail omitted)')
+  .replace(/(?:\d[ -]?){13,19}/g,'(number omitted)');
  return note.length<=5900?note:note.slice(0,5800)+'\n[Excerpt only; full details retained in private request.]';
 }
 async function syncLocked(id:string,sql:EnrollmentSql,directory:SquareCustomerDirectory,now:()=>number){
@@ -110,7 +114,11 @@ export async function drainSquareCustomerSync(options:Options={}){
 }
 /** An immutable local signup, its synced row, and the identity mapping must agree. */
 export async function verifiedSignupCustomer(record:Enrollment,sql:EnrollmentSql,accountKey=new SquareCustomerDirectory(liveSquareConfig()).accountKey){
- const row=await syncRow(record.signupId,sql);if(!row)return null;
+ const row=await syncRow(record.signupId,sql);
+ if(!row){
+  if(record.requiresSignupLink)throw Error('The Square customer link needs owner review before payment.');
+  return null; // historical enrollments predate directory sync
+ }
  const signup=await readSignup(record.signupId,sql),identity=squareContactIdentity(record.customer);
  if(row.status!=='synced'||!customerId(row.customer_id)||row.account_key!==accountKey||row.identity_key!==identity.identityKey||row.fingerprint!==signup.fingerprint||signup.contactConsent!==true||squareContactIdentity(signup.customer).identityKey!==identity.identityKey)throw Error('The Square customer link needs owner review before payment.');
  const rows=await sql`SELECT customer_id FROM samson_square_customer_identities WHERE account_key=${accountKey} AND identity_key=${identity.identityKey}`;
