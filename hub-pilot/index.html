@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Samson | Storefront pilot</title>
+<style>*{box-sizing:border-box}body{background:#f5f5f6;margin:0;color:#19191c;font:17px/1.45 system-ui}header{background:#141417;color:white;padding:20px;font-weight:900;letter-spacing:2px}header span{float:right;font-size:12px;color:#f5bdbe}main{max-width:520px;margin:28px auto;padding:22px;background:white;border-radius:20px}h1{line-height:1.1;letter-spacing:-1px}button,label,input,select{display:block;width:100%;padding:14px;border-radius:12px;margin:12px 0;font:inherit;border:1px solid #ddd}button,label{background:#cf1629;color:white;font-weight:700;text-align:center;border:none;cursor:pointer}button.alt,label.alt{background:#27272b}img{width:100%;border-radius:12px}small{color:#626269}strong{font-size:26px}[hidden]{display:none}#message{color:#a00}</style>
+<header>SAMSON <span>PRIVATE PILOT</span></header><main>
+<section id="start"><h1>Get your monthly price</h1><p>Stand across from your storefront. Include all the glass and doors in one photo.</p>
+<label>Take a storefront photo<input hidden type="file" accept="image/*" capture="environment"></label><label class="alt">Choose a photo<input hidden type="file" accept="image/*"></label>
+<small>The photo stays on this device.</small>
+<div hidden id="quote"><img id="image" alt="Your storefront"><p>Count each pane, including door glass.</p><input aria-label="Exterior panes" id="count" type="number" min="1" inputmode="numeric" placeholder="Number of exterior panes">
+<strong id="price"></strong><p>Standard ground-floor exterior glass only. Oversized or hard-to-reach glass needs review.</p></div></section>
+<section id="signin"><input type="password" id="key" autocomplete="off" placeholder="Private test access key" aria-label="Access key"><button id="enter" class="alt">Sign in</button></section>
+<section id="hub" hidden><h2 id="name"></h2><div id="list"></div><div id="checkout" hidden>Choose a sample cleaning date<select id="slot" aria-label="Cleaning date"></select><button id="book">Simulate payment &amp; book · $0 charged</button></div><button id="out" class="alt">Sign out</button></section>
+<p role="alert" id="message"></p><small>Fictional accounts, test prices and sample dates. No charges or calendar events.</small></main>
+<script nonce="NONCE">
+const $=id=>document.getElementById(id),names={owner:'Samson owner',ember:'Ember Coffee',juniper:'Juniper Salon'}
+let data,url,panes
+async function api(path,body={}){
+ const r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
+ if(r.status===401&&path==='me')return null
+ if(!r.ok)throw Error(r.status===409?'That date or account is already booked. Refresh to check.':r.status===401?'Check your access key or sign in again.':'Could not complete that step. Try again later.')
+ return r.json()
+}
+function display(){
+ const n=Number($('count').value),i=[6,12,16,20,24].findIndex(m=>n<=m)
+ panes=url&&Number.isInteger(n)&&n>0&&i>=0?n:null
+ $('price').textContent=panes?'$'+[39,49,59,69,89][i]+' / month before tax':n>24?'Manual review needed':''
+ const active=!!data,owner=data?.id==='owner',booked=!!data?.bookings.length
+ $('enter').textContent=panes?'Sign in to choose a date':'Sign in'
+ $('signin').hidden=active;$('hub').hidden=!active;$('start').hidden=owner||booked
+ $('checkout').hidden=!active||owner||booked||!panes
+ if(!active)return
+ $('name').textContent=names[data.id]
+ $('list').replaceChildren(...data.bookings.map(x=>{let p=document.createElement('p');p.textContent=names[x.account]+' · '+x.slot+' · '+x.panes+' panes · $'+x.amount+'/month · Demo booked';return p}))
+ if(owner&&!booked)$('list').textContent='No bookings yet.'
+ $('slot').replaceChildren(...data.slots.map(d=>new Option(new Date(d+'T12:00:00').toLocaleDateString('en-US',{dateStyle:'full'}),d)))
+}
+function run(fn){return async()=>{try{$('message').textContent='';await fn();display()}catch(e){$('message').textContent=e.message}}}
+document.querySelectorAll('[type=file]').forEach(input=>input.onchange=run(async()=>{
+ if(!input.files[0])return
+ URL.revokeObjectURL(url);url=null;$('count').value='';$('quote').hidden=true;display()
+ const src=URL.createObjectURL(input.files[0]);$('image').src=src;await $('image').decode();url=src;$('quote').hidden=false
+}))
+$('count').oninput=display
+$('enter').onclick=run(async()=>{await api('login',{key:$('key').value.trim()});$('key').value='';data=await api('me')})
+$('book').onclick=run(async()=>{data=await api('book',{slot:$('slot').value,panes})})
+$('out').onclick=run(async()=>{await api('logout');location.reload()})
+run(async()=>{data=await api('me')})()
+</script></html>
