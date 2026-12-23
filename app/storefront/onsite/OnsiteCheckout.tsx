@@ -6,6 +6,55 @@ import OwnerPlanReview from '../../checkout/OwnerPlanReview';
 import ConnectionStatus from './ConnectionStatus';
 import type {StorefrontSignup as SavedStorefrontSignup} from '../../storefront-signup-model';
 
+import StorefrontSignup from '../../StorefrontSignup';
+import {storefrontPlans,interiorPanes} from '../../commercial-pricing';
+
+function SalesDesk({onSaved}:{onSaved:(value:SavedStorefrontSignup)=>void}){
+ const [count,setCount]=useState(0),[special,setSpecial]=useState(false),[locked,setLocked]=useState(false);
+ const [mode,change]=useState<'quote'|'details'|'custom'>('quote');
+ const panel=useRef<HTMLDivElement>(null);
+ const i=storefrontPlans.findIndex(p=>{const [lo,hi]=p.panels.split(' ')[0].split('–').map(Number);return count>=lo&&count<=hi});
+ const plan=(!special&&i>=0)?storefrontPlans[i]:undefined;
+ function show(next:typeof mode){
+   if(locked)return;
+   change(next);
+   requestAnimationFrame(()=>panel.current?.scrollIntoView({block:'start'}));
+ }
+ return <div ref={panel} className="sdDesk">
+ <style>{`
+ .sdDesk{scroll-margin:16px}.sdDesk .sdGrid{display:grid;grid-template-columns:1.35fr 1fr;gap:18px}
+ .sdDesk .sdBox{padding:clamp(16px,3vw,32px);background:#121921;border:1px solid #36414d;border-radius:18px;min-width:0}
+ .sdDesk .sdBox h2{color:white;font:700 24px/1.2 Arial;margin:0 0 12px}
+ .sdDesk .sdBox p,.sdDesk .sdBox label{font:16px/1.45 Arial;color:#becad5;margin:8px 0 16px}
+ .sdDesk .sdBox button{min-height:48px;border-radius:10px;border:1px solid #45525f;background:#1e2935;color:#fff;font:700 18px Arial;cursor:pointer;padding:10px}
+ .sdDesk .sdKeys{display:grid;grid-template-columns:repeat(6,1fr);gap:7px;margin:18px 0}
+ .sdDesk button[aria-pressed=true],.sdDesk button.sdNext{background:#cf182a;border-color:#f24251}
+ .sdDesk .sdBox button:disabled{opacity:.5;cursor:default}
+ .sdDesk .sdBox .sdNext,.sdDesk .sdMore{width:100%;margin-top:12px}
+ .sdDesk .sdBox label{display:flex;align-items:center;gap:12px;min-height:48px;cursor:pointer}
+ .sdDesk .sdBox input{width:24px;height:24px;accent-color:#df2334;flex-shrink:0}
+ .sdDesk .sdPrice{font:bold clamp(44px,6vw,74px)/1.15 Arial;color:white;letter-spacing:-2px}
+ .sdDesk .sdPrice small{font:18px Arial;letter-spacing:0;color:#c6d1de}
+ .sdDesk .sdSummary{display:flex;flex-wrap:wrap;align-items:center;gap:14px;justify-content:space-between}
+ .sdDesk .sdBox .sdKicker{font:bold 12px Arial;letter-spacing:1.6px;color:#f3c973}
+ @media(max-width:720px){.sdDesk .sdGrid{grid-template-columns:1fr}.sdDesk .sdKeys{gap:5px}.sdDesk .sdKeys button{padding:4px;min-width:0}}
+ `}</style>
+ {mode==='quote'?<div className="sdGrid">
+  <section className="sdBox"><h2>Count the exterior panes</h2><p>Include each framed piece of glass, including the door. Tap the total.</p>
+  <div className="sdKeys">{Array.from({length:24},(_,k)=><button type="button" key={k} aria-pressed={count===k+1} onClick={()=>setCount(k+1)}>{k+1}</button>)}</div>
+  <button type="button" className="sdMore" aria-pressed={count===25} onClick={()=>setCount(25)}>More than 24 panes</button>
+  <label><input type="checkbox" checked={special} onChange={e=>setSpecial(e.target.checked)}/>Oversized glass, heavy buildup or special access</label></section>
+  <section className="sdBox"><p className="sdKicker">MONTHLY EXTERIOR SERVICE</p>
+  <div aria-live="polite">{plan?<><h2>{plan.name} · {count} {count===1?'pane':'panes'}</h2><div className="sdPrice">${plan.prices[0]}<small> / month</small></div><p>Before tax · One visit each month</p></>:count||special?<><h2>Custom review needed</h2><p>Confirm access and pricing before taking payment.</p><a href="/commercial-assessment">Open commercial assessment →</a></>:<><h2>Choose a pane count</h2><p>Show the customer one monthly price for standard, accessible ground-floor glass up to approximately 3 × 7 ft per pane.</p></>}</div>
+  <button type="button" disabled={!plan} className="sdNext" onClick={()=>show('details')}>Enter customer details →</button>
+  {!special&&count!==25&&<button type="button" className="sdMore" onClick={()=>show('custom')}>All plans &amp; interior add-ons</button>}
+  <p>Confirm the first charge and renewal date before signing. Only the customer enters card details on Square’s secure form.</p></section></div>:
+  <><div className="sdBox sdSummary"><strong>{mode==='custom'?'Full pricing menu · Select services':plan?.name+' · '+count+' exterior panes · $'+plan?.prices[0]+'/month before tax'}</strong>
+  {mode==='details'&&<button type="button" disabled={locked} onClick={()=>{if(window.confirm('Clear the details entered here and return to pricing?'))show('quote')}}>Change quote</button>}</div>
+  {mode==='custom'?<CommercialPlans onsite onSignupSaved={onSaved}/>:plan&&<section className="commercialPlans"><StorefrontSignup selection={{kind:'storefront',planIndex:i,scheduleIndex:0,quantities:interiorPanes.map(()=>0),cadence:'once',ladder:false,ladderChoice:'',billingMode:'storefront-monthly',subscriptionConsent:false}} onLockChange={setLocked} onsite onSaved={onSaved}/></section>}</>}
+ </div>
+}
+
 export default function OnsiteCheckout({enabled,posReady}:{enabled:boolean;posReady:boolean}){
  const [signup,setSignup]=useState<SavedStorefrontSignup|null>(null),[route,setRoute]=useState<'online-card'|'pos'>('online-card'),[formKey,setFormKey]=useState(0),[approvedLink,setApprovedLink]=useState(''),[approved,setApproved]=useState(false),[reviewSubmitted,setReviewSubmitted]=useState(false),[error,setError]=useState('');
  const currentSignup=useRef<string|null>(null),approvalLock=useRef(false),reviewStarted=useRef(false);
