@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import PricingOverview from './PricingOverview';
+import QuickContact from './QuickContact';
 import { ArrowRight, Check, Menu, X, Play, Gem, ShieldCheck, CalendarDays, ChevronLeft, ChevronRight, Star } from 'lucide-react';
 
 const services=[{name:'Residential Homes',img:'/Residential%20Homes.png',desc:'One-time window cleaning for your home. Request a free estimate.'},{name:'Storefronts',img:'/Storefront%20for%20exterior%20window%20cleanng%20section.png',desc:'Retail, restaurants, and small businesses.'},{name:'HOA Common Areas',img:'/HOAs%20and%20TownHomes.png',desc:'Clubhouses, shared facilities, and managed common areas.'},{name:'Commercial Properties',img:'/Commercial%20Properties.png',desc:'Accessible commercial glass, including larger single-story facilities.'}];
@@ -209,5 +210,6 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
     <a className="mockBookingOption" href="/commercial-assessment"><h3><span>Commercial &amp; HOA</span><ArrowRight size={19} aria-hidden="true"/></h3><p>Request an assessment for a commercial property or HOA.</p></a>
   </div>
 </section>
-</main><footer className="mockFooter"><div className="mockFooterBrand"><img src="/samson-approved-logo.png" alt="Samson Professional Window Cleaning"/></div><div><a href="https://www.instagram.com/samsoncleans/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.youtube.com/@samsoncleans" target="_blank" rel="noopener noreferrer">YouTube</a><a href={'mailto:'+email}>Contact</a><a href="/checkout">Existing booking</a><a href="/storefront-terms">Existing subscription terms</a><a href="/privacy">Privacy</a></div></footer>
+<QuickContact blocked={open||Boolean(activeVideo)}/>
+</main><footer className="mockFooter"><div className="mockFooterBrand"><img src="/samson-approved-logo.png" alt="Samson Professional Window Cleaning"/></div><div><a href="https://www.instagram.com/samsoncleans/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.youtube.com/@samsoncleans" target="_blank" rel="noopener noreferrer">YouTube</a><a href="#quick-contact">Contact</a><a href="/checkout">Existing booking</a><a href="/storefront-terms">Existing subscription terms</a><a href="/privacy">Privacy</a></div></footer>
 </>}

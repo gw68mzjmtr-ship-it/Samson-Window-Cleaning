@@ -11,6 +11,7 @@ function doPost(event) {
     if (typeof id !== 'string' || !/^[a-f0-9]{48}$/.test(id)) throw new Error('Invalid reference');
     if (request.kind === 'approved-plan') return sendApprovedAgreement(request);
     if (request.kind === 'commercial-assessment') return sendCommercialAssessment(request);
+    if (request.kind === 'callback-request') return sendCallbackRequest(request);
     var customer = request.customer;
     var keys = ['name', 'email', 'phone', 'street', 'city', 'state', 'zip'];
     keys.forEach(function(key) {
@@ -77,6 +78,53 @@ function doPost(event) {
 
 function relayResult(id, status) {
   return ContentService.createTextOutput(JSON.stringify({id: id, status: status})).setMimeType(ContentService.MimeType.JSON);
+}
+
+// A callback is a contact-only request. It cannot choose a recipient, create a
+// customer account, or authorize billing, texts or marketing.
+function sendCallbackRequest(request) {
+  var id = request.id;
+  var lock = LockService.getScriptLock();
+  var properties = PropertiesService.getScriptProperties();
+  var key = 'callback-' + id;
+  var claimed = false;
+  try {
+    var allowed = ['id', 'kind', 'customer', 'message', 'source', 'consentVersion', 'createdAt'];
+    if (Object.keys(request).length !== allowed.length || Object.keys(request).some(function(field) {return allowed.indexOf(field) < 0;})) throw new Error('Invalid callback');
+    if (typeof id !== 'string' || !/^[a-f0-9]{48}$/.test(id) || request.kind !== 'callback-request' || request.consentVersion !== 'callback-contact-2026-12-24-v1') throw new Error('Invalid callback');
+    var customer = request.customer;
+    if (!customer || Object.keys(customer).length !== 3 || Object.keys(customer).some(function(field) {return ['name', 'email', 'phone'].indexOf(field) < 0;})) throw new Error('Invalid contact');
+    var limits = {name:100, email:200, phone:50};
+    Object.keys(limits).forEach(function(field) {
+      if (typeof customer[field] !== 'string' || !customer[field].trim() || customer[field].length > limits[field] || /[\x00-\x1f\x7f-\x9f]/.test(customer[field])) throw new Error('Invalid contact');
+    });
+    if (!/^[A-Za-z0-9.!#$%&'*+/=?^_\x60{|}~-]+@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$/.test(customer.email) || !/^\+1[2-9]\d{2}[2-9]\d{6}$/.test(customer.phone)) throw new Error('Invalid contact');
+    if (typeof request.message !== 'string' || request.message.length > 2000 || /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]/.test(request.message)) throw new Error('Invalid message');
+    if (request.source !== 'footer' && request.source !== 'popup') throw new Error('Invalid source');
+    if (typeof request.createdAt !== 'string' || request.createdAt.length > 40 || !isFinite(Date.parse(request.createdAt))) throw new Error('Invalid date');
+    if (!lock.tryLock(5000)) return relayResult(id, 'retry');
+    var prior = properties.getProperty(key);
+    if (prior === 'sent') return relayResult(id, 'sent');
+    if (prior) return relayResult(id, 'review_required');
+    if (MailApp.getRemainingDailyQuota() < 1) return relayResult(id, 'retry');
+    properties.setProperty(key, 'sending');
+    claimed = true;
+    var lines = ['A customer requested a call from the Samson website.', '',
+      'Name: ' + customer.name, 'Email: ' + customer.email, 'Phone: ' + customer.phone,
+      'Request form: ' + (request.source === 'footer' ? 'Footer' : 'Callback popup'), '',
+      'Message:', request.message || 'No additional message provided.', '',
+      'Contact permission: Call or email about this request only. No text-message or marketing signup.',
+      'Received: ' + Utilities.formatDate(new Date(request.createdAt), 'America/New_York', 'MMM d, yyyy h:mm a') + ' Eastern',
+      'Request reference: ' + id];
+    MailApp.sendEmail({to:'zach@samsonwindowcleaning.com', replyTo:customer.email, name:'Samson Website', subject:'New Samson callback request', body:lines.join('\n')});
+    properties.setProperty(key, 'sent');
+    return relayResult(id, 'sent');
+  } catch (error) {
+    if (claimed) properties.setProperty(key, 'review_required');
+    return relayResult(id, claimed ? 'review_required' : 'retry');
+  } finally {
+    if (lock.hasLock()) lock.releaseLock();
+  }
 }
 
 // Commercial assessment submissions can notify only Samson's fixed owner address.

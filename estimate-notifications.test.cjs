@@ -6,12 +6,14 @@ const load=require('./scripts/test-module-loader.cjs');
 const estimates=load('app/residential-estimate/estimate-model.ts');
 const signups=load('app/storefront-signup-model.ts');
 const assessments=load('app/commercial-assessment/assessment-model.ts');
+const callbacks=load('app/checkout/callback-model.ts');
 const moduleForTest=new Module('estimate-notifications');
 moduleForTest.require=name=>{
  if(name==='../zoho-trial/runtime-store')return {sharedDatabase:()=>{throw Error('Unexpected live database access')}};
  if(name==='../residential-estimate/estimate-model')return estimates;
  if(name==='../storefront-signup-model')return signups;
  if(name==='../commercial-assessment/assessment-model')return assessments;
+ if(name==='./callback-model')return callbacks;
  if(name==='./enrollment-access')return {reviewLink:id=>'https://review.example/storefront/review#id='+id+'&access=fictional-owner-review-capability',residentialReviewLink:id=>'https://review.example/residential-estimate/review#id='+id+'&access=fictional-residential-review-capability',commercialReviewLink:id=>'https://review.example/commercial-assessment/review#id='+id+'&access=fictional-commercial-review-capability'};
  throw Error('Unexpected dependency '+name);
 };
@@ -23,12 +25,13 @@ const customer={name:'Sample Owner',email:'sample@example.invalid',phone:'202555
 const residential={...estimates.prepareResidentialEstimate({requestKey:'45fce2b4-9639-4478-8917-532fcabcb3fe',website:'',customer,scope:'exterior',details:'Two stories',contactConsent:true}),id:'a'.repeat(48),createdAt,status:'new',fingerprint:'a'.repeat(64)};
 const storefront={...signups.prepareStorefrontSignup({requestKey:'22fce2b4-9639-4478-8917-532fcabcb3fe',website:'',customer:{...customer,businessName:'Sample Shop'},selection:{kind:'storefront',planIndex:0,scheduleIndex:0,quantities:[0,0,0,0],cadence:'once',ladder:false,billingMode:'storefront-monthly',subscriptionConsent:false},contactConsent:true}),id:'b'.repeat(48),createdAt,status:'new',fingerprint:'b'.repeat(64)};
 const commercial={...assessments.prepareCommercialAssessment({requestKey:'12fce2b4-9639-4478-8917-532fcabcb3fe',website:'',contactConsent:true,name:customer.name,email:customer.email,phone:customer.phone,organization:'Sample HOA',address:'100 Fictional Street, Concord NC 28025',type:'HOA / community',scope:'HOA clubhouse / common areas',frequency:'Quarterly / seasonal',details:'Review clubhouse and two shared facilities.'}),id:'c'.repeat(48),createdAt,status:'new',fingerprint:'c'.repeat(64)};
+const callback={...callbacks.prepareCallbackRequest({requestKey:'32fce2b4-9639-4478-8917-532fcabcb3fe',website:'',name:customer.name,email:customer.email,phone:customer.phone,message:'Please call about cleaning.',source:'footer',consentVersion:callbacks.callbackConsentVersion}),id:'d'.repeat(48),createdAt,status:'new',fingerprint:'d'.repeat(64)};
 const response=(id,status='sent',url='https://script.googleusercontent.com/macros/echo')=>({ok:true,url,json:async()=>({id,status})});
 const postgresLease=(timestamp,microseconds=123)=>new Date(timestamp).toISOString().replace('T',' ').replace(/(\.\d{3})Z$/,(_match,milliseconds)=>milliseconds+String(microseconds).padStart(3,'0')+'+00');
 
 function database(records=[residential]){
  let clock=Date.parse(createdAt),failFinish=false,leaseSequence=0;
- const rows=records.map(record=>({table:record.id===storefront.id?'samson_storefront_signups':record.id===commercial.id?'samson_commercial_assessments':'samson_residential_estimates',record:structuredClone(record),status:'queued',attempts:0,nextAt:clock,lease:null,lastError:null,sentAt:null}));
+ const rows=records.map(record=>({table:record.id===storefront.id?'samson_storefront_signups':record.id===commercial.id?'samson_commercial_assessments':record.id===callback.id?'samson_callback_requests':'samson_residential_estimates',record:structuredClone(record),status:'queued',attempts:0,nextAt:clock,lease:null,lastError:null,sentAt:null}));
  const due=row=>row.status==='queued'&&row.nextAt<=clock||row.status==='sending'&&Date.parse(row.lease)<=clock-120000;
  const sql=(strings,...values)=>{
   if(typeof strings==='string')return {identifier:strings};
@@ -36,7 +39,7 @@ function database(records=[residential]){
   values.forEach((value,index)=>{if(value?.identifier)statement+=value.identifier;else{statement+='?';bound.push(value)}statement+=strings[index+1]});
   statement=statement.replace(/\s+/g,' ').trim();
   const table=statement.match(/(?:UPDATE|FROM) (samson_[a-z_]+)/)?.[1];
-  assert(['samson_residential_estimates','samson_storefront_signups','samson_commercial_assessments'].includes(table),'Unexpected table '+table);
+  assert(['samson_residential_estimates','samson_storefront_signups','samson_commercial_assessments','samson_callback_requests'].includes(table),'Unexpected table '+table);
   const own=rows.filter(row=>row.table===table);
   if(statement.includes('WHERE notification_attempts>=10')){
    return own.filter(row=>row.attempts>=10&&due(row)).map(row=>{row.status='review_required';row.lease=null;return {id:row.record.id}});
@@ -95,6 +98,17 @@ function database(records=[residential]){
  assert.equal(commercialPayload.ownerReviewUrl,'https://review.example/commercial-assessment/review#id='+commercial.id+'&access=fictional-commercial-review-capability');
  assert(!Object.hasOwn(commercialPayload,'to'));assert(!Object.hasOwn(commercialPayload,'recipient'));assert(!Object.hasOwn(commercialPayload,'photos'));assert(!Object.hasOwn(commercialPayload,'payment'));
  assert.equal(commercialDb.rows[0].status,'sent');assert.equal(commercialDb.rows[0].attempts,1);
+ const callbackDb=database([callback]);let callbackPayload;
+ assert.equal((await drain({webhookUrl:relay,sql:callbackDb.sql,now:callbackDb.now,fetch:async(_url,init)=>{callbackPayload=JSON.parse(init.body);return response(callbackPayload.id)}})).sent,1);
+ assert.deepEqual(callbackPayload,{id:callback.id,kind:'callback-request',customer:{name:callback.name,email:callback.email,phone:callback.phone},message:callback.message,source:'footer',consentVersion:callbacks.callbackConsentVersion,createdAt});
+ assert.equal(callbackDb.rows[0].status,'sent');assert.equal(callbackDb.rows[0].attempts,1);
+ for(const forbidden of ['ownerReviewUrl','scope','services','monthlyCents','assessment','payment','recipient'])assert(!Object.hasOwn(callbackPayload,forbidden));
+ const invalidCallback=database([{...callback,consentVersion:'old-version'}]);let invalidSends=0;
+ assert.equal((await drain({webhookUrl:relay,sql:invalidCallback.sql,now:invalidCallback.now,fetch:async()=>{invalidSends++;throw Error('Must not deliver invalid saved consent')}})).reviewRequired,1);assert.equal(invalidSends,0);
+ const callbackRetry=database([callback]);let callbackSends=0;
+ const callbackOptions={webhookUrl:relay,sql:callbackRetry.sql,now:callbackRetry.now,fetch:async()=>{callbackSends++;if(callbackSends===1)throw Error('Fictional lost relay response');return response(callback.id)}};
+ assert.equal((await drain(callbackOptions)).retry,1);assert.equal(callbackRetry.rows[0].status,'queued');callbackRetry.advance(60000);
+ assert.equal((await drain(callbackOptions)).sent,1);assert.equal(callbackSends,2);assert.equal((await drain(callbackOptions)).sent,0);
  const largestCommercial=database([{...commercial,name:'"'.repeat(100),email:'"'.repeat(194)+'@a.aa',phone:'1'.repeat(15),organization:'"'.repeat(160),address:'"'.repeat(500),buildings:'"'.repeat(200),timing:'"'.repeat(200),role:'"'.repeat(200),media:'"'.repeat(1000),details:'"'.repeat(2000)}]);let largestCommercialPayload;
  assert.equal((await drain({webhookUrl:relay,sql:largestCommercial.sql,now:largestCommercial.now,fetch:async(_url,init)=>{assert(init.body.length<=10000,'Commercial notifications must fit the existing relay request cap');largestCommercialPayload=JSON.parse(init.body);return response(largestCommercialPayload.id)}})).sent,1);
  assert(largestCommercialPayload.assessment.details.includes('Full notes'));assert.equal(largestCommercial.rows[0].record.details.length,2000);

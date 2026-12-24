@@ -3,15 +3,17 @@ import {prepareResidentialEstimate,type ResidentialEstimate} from '../residentia
 import {prepareStorefrontSignup,type StorefrontSignup} from '../storefront-signup-model';
 import {prepareCommercialAssessment,type CommercialAssessment} from '../commercial-assessment/assessment-model';
 import {reviewLink,residentialReviewLink,commercialReviewLink} from './enrollment-access';
+import {prepareCallbackRequest,type CallbackRequest} from './callback-model';
 
 export type EstimateNotificationStatus='queued'|'sending'|'sent'|'review_required';
 const sources=[
  {kind:'residential-estimate',table:'samson_residential_estimates'},
  {kind:'storefront-signup',table:'samson_storefront_signups'},
  {kind:'commercial-assessment',table:'samson_commercial_assessments'},
+ {kind:'callback-request',table:'samson_callback_requests'},
 ] as const;
 type Source=typeof sources[number];
-type Claim={id:string;record:ResidentialEstimate|StorefrontSignup|CommercialAssessment;attempts:number;lease:string};
+type Claim={id:string;record:ResidentialEstimate|StorefrontSignup|CommercialAssessment|CallbackRequest;attempts:number;lease:string};
 type RelayResult={status:'sent'|'retry'|'review_required';error?:string};
 type DrainOptions={webhookUrl?:string;sql?:ReturnType<typeof sharedDatabase>;fetch?:typeof fetch;now?:()=>number};
 
@@ -26,7 +28,12 @@ async function deliver(claim:Claim,kind:Source['kind'],url:string,request:typeof
  try{
   const record=claim.record;
   if(record.id!==claim.id||!/^[a-f0-9]{48}$/.test(record.id)||typeof record.createdAt!=='string'||record.createdAt.length>40||!Number.isFinite(Date.parse(record.createdAt)))throw Error();
-  if(kind==='residential-estimate'){
+  if(kind==='callback-request'){
+   const callback=record as CallbackRequest;
+   const details=prepareCallbackRequest({requestKey:callback.requestKey,name:callback.name,email:callback.email,phone:callback.phone,message:callback.message,source:callback.source,website:'',consentVersion:callback.consentVersion});
+   if(callback.consentText!==details.consentText||callback.status!=='new')throw Error();
+   payload={id:record.id,kind,customer:{name:details.name,email:details.email,phone:details.phone},message:details.message,source:details.source,consentVersion:details.consentVersion,createdAt:record.createdAt};
+  }else if(kind==='residential-estimate'){
    const details=prepareResidentialEstimate(record);
    const notes=details.details.length>1500?details.details.slice(0,1500)+'\n(Full notes are available in the private estimate review.)':details.details;
    payload={id:record.id,kind,customer:details.customer,scope:details.scope,details:notes+'\n\nPrivate estimate review and optional house photos: '+residentialReviewLink(record.id),createdAt:record.createdAt};

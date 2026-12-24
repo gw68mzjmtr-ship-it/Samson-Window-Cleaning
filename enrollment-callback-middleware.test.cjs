@@ -69,6 +69,18 @@ test('get-started is public only on the configured host after the public site ga
  process.env.SAMSON_PUBLIC_CHECKOUT_READY='0';f=fixture();assert.equal((await f.run(request('/get-started'))).status,404);
 });
 
+test('quick contact reaches its own validation only on the ready public host without widening private owner routes',async()=>{
+ const path='/api/checkout/callback';
+ assert.equal(routes.publicSiteRoute(path),true);
+ let f=fixture();assert.equal((await f.run(request(path))).status,404);
+ f=fixture();assertBasic(await f.run(request(path,{host:ownerHost})));
+ publicReady();
+ for(const method of ['GET','POST']){f=fixture();assertPrivateCallback(await f.run(request(path,{method})));assert.deepEqual(f.calls.map(call=>call.kind),['next'])}
+ for(const similar of [path+'/',path+'/private',path+'.json','/api/checkout/callback-admin']){assert.equal(routes.publicSiteRoute(similar),false);f=fixture();assertBasic(await f.run(request(similar)))}
+ for(const privatePath of ['/api/checkout/onsite','/api/checkout/reader-probe']){f=fixture();assertBasic(await f.run(request(privatePath)))}
+ f=fixture();assert.equal((await f.run(request(path,{host:'other.example'}))).status,404);
+});
+
 test('only the exact Apple association path is allowlisted and middleware does not manufacture a missing file',async()=>{
  assert.equal(routes.publicSiteRoute(association),true);
  let f=fixture();assert.equal((await f.run(request(association))).status,404);f=fixture();assertBasic(await f.run(request(association,{host:ownerHost})));

@@ -53,7 +53,7 @@ export async function limitCheckout(req:Request,operation:string){
  const address=(req.headers.get('x-forwarded-for')||'unknown').split(',').at(-1)!.trim(),subject=createHash('sha256').update(operation+':'+address).digest('hex'),bucket=Math.floor(Date.now()/60000),sql=sharedDatabase();
  const [result]=await sql`INSERT INTO samson_checkout_rate(subject,bucket) VALUES(${subject},${bucket}) ON CONFLICT(subject,bucket) DO UPDATE SET attempts=samson_checkout_rate.attempts+1 RETURNING attempts`;
  await sql`DELETE FROM samson_checkout_rate WHERE bucket<${bucket-1440}`;
- if(result.attempts>(operation==='create'?5:operation==='payment'?10:90))throw Error('Please wait a minute before trying again');
+ if(result.attempts>(operation==='create'||operation==='callback'?5:operation==='payment'?10:90))throw Error('Please wait a minute before trying again');
 }
 export async function processLivePaymentEvents(){
  const sql=sharedDatabase(),events=await sql`SELECT event_id,payment_id FROM samson_square_events WHERE phase='queued' ORDER BY received_at LIMIT 25`;
