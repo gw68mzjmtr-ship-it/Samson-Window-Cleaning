@@ -2,7 +2,7 @@
 .tcWidget[hidden]{display:none}
 .tcLauncher{display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:12px 18px;border:1px solid #ff4650;border-radius:999px;background:#df1722;color:#fff;box-shadow:0 6px 24px #0006;font-size:14px;font-weight:800;cursor:pointer}
 .tcLauncher:hover,.tcSend:hover{background:#bd101b}
-.tcPanel{width:350px;max-width:100%;max-height:min(680px,calc(100dvh - 100px));overflow:auto;overscroll-behavior:contain;border:1px solid #514345;border-top:3px solid #e8b841;border-radius:12px;background:#17171b;box-shadow:0 15px 55px #0008;text-align:left}
+.tcPanel{width:320px;max-width:100%;max-height:min(520px,calc(100dvh - 100px));overflow:auto;overscroll-behavior:contain;border:1px solid #514345;border-top:3px solid #e8b841;border-radius:12px;background:#17171b;box-shadow:0 15px 55px #0008;text-align:left}
 .tcPanel>header{display:flex;align-items:center;gap:11px;padding:17px 18px;border-bottom:1px solid #3c3438;background:#101013}
 .tcBrandLogo{display:block;width:80px;height:44px;object-fit:cover;object-position:center;flex-shrink:0;background:#000;border-radius:4px}
 .tcPanel>header>div{min-width:0;flex:1}
@@ -15,7 +15,7 @@
 .tcBody h2{margin:0 0 9px;color:#fff;font-size:20px;line-height:1.25}
 .tcExplain{margin:0 0 15px;color:#c9c4cc;font-size:12px;line-height:1.7}
 .tcBody label{display:block;color:#eee9ee;font-size:12px;font-weight:700}
-.tcBody textarea{display:block;box-sizing:border-box;width:100%;max-width:100%;min-height:95px;margin:7px 0 12px;padding:11px;border:1px solid #837985;border-radius:6px;background:#fff;color:#17151b;font:400 16px/1.5 Inter,Arial,sans-serif;resize:vertical}
+.tcBody textarea{display:block;box-sizing:border-box;width:100%;max-width:100%;min-height:78px;margin:7px 0 12px;padding:11px;border:1px solid #837985;border-radius:6px;background:#fff;color:#17151b;font:400 16px/1.5 Inter,Arial,sans-serif;resize:vertical}
 .tcSend{display:flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:11px 15px;border:1px solid #ed2732;border-radius:6px;color:#fff;background:#df1722;font-size:14px;font-weight:800;text-decoration:none}
 .tcAlternatives{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:8px;flex-wrap:wrap}
 .tcAlternatives button,.tcAlternatives>a{display:inline-flex;align-items:center;gap:5px;min-height:38px;padding:5px 0;border:0;background:transparent;color:#e1dce4;font-size:11px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
@@ -25,4 +25,4 @@
 .tcPrivacy{margin:11px 0 0;color:#aaa3af;font-size:10px;line-height:1.7}
 .tcPrivacy a{color:#d7d0dc;text-decoration:underline}
 .tcWidget :is(button,a,textarea):focus-visible{outline:3px solid #e8b841;outline-offset:3px}
-@media(max-width:480px){.tcWidget{right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100% - 24px)}.tcPanel{width:340px;max-height:calc(100dvh - 92px)}.tcLauncher{width:48px;min-height:48px;padding:11px}.tcLauncher span,.tcLauncher>svg:last-child:not(:first-child){display:none}.tcBody{padding:16px}.tcPanel>header{padding:13px 16px}}
+@media(max-width:480px){.tcWidget{right:12px;bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100% - 24px)}.tcPanel{width:300px;max-height:min(470px,calc(100dvh - 92px))}.tcLauncher{width:48px;min-height:48px;padding:11px}.tcLauncher span,.tcLauncher>svg:last-child:not(:first-child){display:none}.tcBody{padding:16px}.tcPanel>header{padding:13px 16px}}

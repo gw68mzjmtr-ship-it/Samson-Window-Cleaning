@@ -23,6 +23,17 @@
 .esHeroVisual{min-width:0;margin:0}
 .esArtwork{display:block;width:100%;height:auto}
 .esHeroVisual figcaption{margin-top:10px;text-align:right;color:#a6a3ac;font-size:11px;line-height:1.5}
+.esCoupon{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(280px,1fr);align-items:center;margin-bottom:72px;overflow:hidden;border:1px solid #80612d;border-top:3px solid #e7bc50;border-radius:9px;background:#151216}
+.esCouponArtwork{min-width:0;background:#07152b}
+.esCouponArtwork img{display:block;width:100%;height:auto}
+.esCouponCopy{min-width:0;padding:28px}
+.esCouponCopy .esEyebrow{font-size:10px;margin-bottom:12px}
+.esCouponCopy h2{margin:0;font:900 42px/1.03 'Barlow Condensed',Impact,sans-serif;text-transform:uppercase}
+.esCouponCopy h2 span{color:#e7bc50}
+.esCouponCopy>p:not(.esEyebrow){margin:17px 0 21px;color:#d1c8cf;font-size:13px;line-height:1.8}
+.esCouponCopy .esPropertyChoices{display:grid;grid-template-columns:1fr;gap:9px}
+@media(max-width:800px){.esCoupon{grid-template-columns:1fr;margin-bottom:48px}.esCouponCopy{padding:26px}.esCouponCopy h2{font-size:38px}.esCouponCopy .esPropertyChoices{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.esCouponCopy{padding:23px 20px}.esCouponCopy .esPropertyChoices{grid-template-columns:1fr}}
 .esScope{padding-block:0 72px}
 .esSectionHeading h2,.esEstimate h2{margin:0;font:900 clamp(36px,4vw,54px)/1.04 'Barlow Condensed',Impact,sans-serif;text-transform:uppercase}
 .esSectionHeading h2 span,.esEstimate h2 span{color:#ef2635}
