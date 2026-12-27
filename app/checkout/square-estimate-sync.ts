@@ -5,7 +5,8 @@ import {squareContactIdentity,withIdentityLocks,squareCustomerSyncEnabled,type S
 import {SquareCustomerDirectory,SquareCustomerDirectoryReviewError,type SquareDirectoryContact} from './square-customer-directory';
 import type {ResidentialEstimate} from '../residential-estimate/estimate-model';
 import type {CommercialAssessment} from '../commercial-assessment/assessment-model';
-import {residentialEstimateConsentVersion,residentialEstimateContactText,commercialAssessmentConsentVersion,commercialAssessmentContactText} from '../estimate-square-consent';
+import {residentialConsentForScope,commercialConsentForScope} from '../estimate-square-consent';
+import {exteriorEstimateService} from '../estimate-services';
 
 export type SquareEstimateKind='residential'|'commercial';
 type Lead=ResidentialEstimate|CommercialAssessment;
@@ -18,7 +19,8 @@ function requireSource(kind:SquareEstimateKind,id:string){if(!Object.hasOwn(sour
 export const squareEstimateSyncEnabled=()=>squareCustomerSyncEnabled()&&process.env.SAMSON_SQUARE_ESTIMATE_SYNC==='1';
 export function squareEstimateSource(kind:SquareEstimateKind,id:string){requireSource(kind,id);return createHash('sha256').update('samson-square-estimate-source-v1:'+kind+':'+id).digest('hex').slice(0,48)}
 export function squareEstimateConsent(kind:SquareEstimateKind,record:Lead){
- return record.contactConsent===true&&record.consentVersion===(kind==='residential'?residentialEstimateConsentVersion:commercialAssessmentConsentVersion)&&record.consentText===(kind==='residential'?residentialEstimateContactText:commercialAssessmentContactText);
+ const consent=kind==='residential'?residentialConsentForScope(record.scope):commercialConsentForScope(record.scope);
+ return !!consent&&record.contactConsent===true&&record.consentVersion===consent.version&&record.consentText===consent.text;
 }
 export function squareEstimateContact(kind:SquareEstimateKind,record:Lead):SquareDirectoryContact{
  requireSource(kind,record.id);
@@ -31,7 +33,7 @@ function safeNote(value:string){return value.replace(/(?:\d[ -]?){13,19}/g,'(num
 export function squareEstimateSummary(kind:SquareEstimateKind,record:Lead){
  requireSource(kind,record.id);
  const header=[kind==='residential'?'Residential one-time estimate requested.':'Commercial / HOA assessment requested.','Unpriced lead; not booked or paid. No Subscription or card authorization.','Submitted '+record.createdAt+'; request '+record.id+'.'];
- const lines=kind==='residential'?(()=>{const lead=record as ResidentialEstimate;return ['Contact: '+lead.customer.name,'Service address: '+[lead.customer.street,lead.customer.city,lead.customer.state,lead.customer.zip].join(', '),'Requested scope: '+lead.scope,'Property details: '+lead.details]})():(()=>{const lead=record as CommercialAssessment;return ['Contact: '+lead.name,'Organization / HOA: '+lead.organization,'Property / site: '+lead.address,'Property type: '+lead.type,'Buildings: '+lead.buildings,'Requested scope: '+lead.scope,'Requested frequency: '+lead.frequency,'Timing: '+lead.timing,'Contact role: '+lead.role,'Request details: '+lead.details,...(lead.media?['Photo/video links provided; retained in private request.']:[])]})();
+ const lines=kind==='residential'?(()=>{const lead=record as ResidentialEstimate;return ['Contact: '+lead.customer.name,'Service address: '+[lead.customer.street,lead.customer.city,lead.customer.state,lead.customer.zip].join(', '),'Requested scope: '+(exteriorEstimateService(lead.scope)?.label||lead.scope),'Property details: '+lead.details]})():(()=>{const lead=record as CommercialAssessment;return ['Contact: '+lead.name,'Organization / HOA: '+lead.organization,'Property / site: '+lead.address,'Property type: '+lead.type,'Buildings: '+lead.buildings,'Requested scope: '+lead.scope,'Requested frequency: '+lead.frequency,'Timing: '+lead.timing,'Contact role: '+lead.role,'Request details: '+lead.details,...(lead.media?['Photo/video links provided; retained in private request.']:[])]})();
  const note=safeNote([...header,...lines,'Full request and any photos remain in Samson’s private review.'].join('\n'));
  return note.length<=5900?note:note.slice(0,5800)+'\n[Excerpt only; full details retained in private request.]';
 }

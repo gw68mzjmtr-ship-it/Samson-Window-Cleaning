@@ -10,8 +10,8 @@ export default function EstimateThankYou(){
     <main className="assessmentPage"><div className="assessmentIntro">
       <p className="poEyebrow">YOUR FREE-ESTIMATE REQUEST IS RECEIVED</p>
       <h1>Thank you<br/><span>for reaching out!</span></h1>
-      <p>Thank you for considering Samson for your home’s window cleaning. We’ve received your request, and <strong>Samson will be in touch within 24 hours</strong> to discuss your needs and help with your free estimate.</p>
-      <p>We look forward to helping your windows shine.</p>
+      <p>Thank you for considering Samson for your home’s cleaning. We’ve received your request, and <strong>Samson will be in touch within 24 hours</strong> to discuss your needs and help with your free estimate.</p>
+      <p>We look forward to helping care for your home.</p>
       <Link href="/">Return to the homepage →</Link>
     </div></main>
     <footer className="cpPageFooter"><a href="mailto:zach@samsonwindowcleaning.com">zach@samsonwindowcleaning.com</a> · <Link href="/privacy">Privacy</Link></footer>

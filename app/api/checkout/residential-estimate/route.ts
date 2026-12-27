@@ -5,7 +5,7 @@ import {prepareResidentialEstimate} from '../../../residential-estimate/estimate
 import {boundedResidentialJson,normalizeResidentialPhotos} from '../../../checkout/residential-photos';
 import {syncSquareEstimate} from '../../../checkout/square-estimate-sync';
 import {after} from 'next/server';
-import {residentialEstimateConsentVersion} from '../../../estimate-square-consent';
+import {residentialConsentForScope} from '../../../estimate-square-consent';
 
 export const runtime='nodejs';
 export async function POST(req:Request){
@@ -13,7 +13,8 @@ export async function POST(req:Request){
   await guardCheckout(req,true);
   await limitCheckout(req,'create');
   const input=await boundedResidentialJson(req);
-  if((input as Record<string,unknown>).consentVersion!==residentialEstimateConsentVersion)throw Error('Refresh the form to review the current consent.');
+  const consent=residentialConsentForScope((input as Record<string,unknown>).scope);
+  if(!consent||(input as Record<string,unknown>).consentVersion!==consent.version)throw Error('Refresh the form to review the current consent.');
   const details=prepareResidentialEstimate(input);
   const photos=normalizeResidentialPhotos((input as Record<string,unknown>).photos??[]);
   const zips=(process.env.SAMSON_SERVICE_ZIPS||'').split(',').map(value=>value.trim());

@@ -1,7 +1,8 @@
 'use client';
 import {useRef,useState,type FormEvent} from 'react';
 import {useRouter} from 'next/navigation';
-import {residentialEstimateConsentVersion,residentialEstimateContactText} from '../estimate-square-consent';
+import {residentialConsentForScope} from '../estimate-square-consent';
+import {exteriorEstimateService,residentialEstimateScopeLabels,type ExteriorEstimateServiceSlug} from '../estimate-services';
 import {intakePhone,reviewPhoneMessage} from '../intake-phone';
 import './residential-photos.css';
 
@@ -33,10 +34,11 @@ async function prepareHomePhoto(file:File):Promise<HomePhoto>{
   }finally{bitmap.close()}
 }
 
-export default function EstimateRequest(){
+export default function EstimateRequest({initialService}:{initialService?:ExteriorEstimateServiceSlug}={}){
   const router=useRouter();
   const [customer,setCustomer]=useState({name:'',email:'',phone:'',street:'',city:'',state:'North Carolina',zip:''});
-  const [scope,setScope]=useState('exterior');
+  const [scope,setScope]=useState<string>(exteriorEstimateService(initialService)?.slug||'exterior');
+  const service=exteriorEstimateService(scope),consent=residentialConsentForScope(scope)!;
   const [details,setDetails]=useState('');
   const [contactConsent,setContactConsent]=useState(false);
   const [website,setWebsite]=useState('');
@@ -54,7 +56,7 @@ export default function EstimateRequest(){
     if(busy||saved||preparingPhotos||!contactConsent)return;
     const phone=intakePhone(customer.phone);
     if(phone.error){setError(phone.error);return}
-    const body=JSON.stringify({customer,scope,details,contactConsent,consentVersion:residentialEstimateConsentVersion,website,photos});
+    const body=JSON.stringify({customer,scope,details,contactConsent,consentVersion:consent.version,website,photos});
     if(attempt.current?.body!==body)attempt.current={body,key:crypto.randomUUID()};
     setBusy(true);
     setError('');
@@ -85,7 +87,7 @@ export default function EstimateRequest(){
 
   return <form className="assessmentForm residentialEstimateForm" onSubmit={submit}>
     <h2>Request your free estimate</h2>
-    <p>Share your contact information and tell us about your home.</p>
+    <p>{service?service.label+' for your home. '+service.description:'Share your contact information and tell us about your home.'}</p>
     <fieldset disabled={busy}>
       <legend className="estimateSrOnly">Contact and property details</legend>
       <label aria-hidden="true" style={{position:'absolute',left:-10000}}>Leave blank<input tabIndex={-1} autoComplete="off" value={website} onChange={event=>setWebsite(event.target.value)}/></label>
@@ -94,12 +96,12 @@ export default function EstimateRequest(){
         <input required maxLength={200} type={key==='email'?'email':key==='phone'?'tel':'text'} autoComplete={({name:'name',email:'email',phone:'tel',street:'street-address',city:'address-level2',state:'address-level1',zip:'postal-code'})[key]} value={customer[key]} onChange={event=>setCustomer({...customer,[key]:event.target.value})}/>
         {key==='phone'&&intakePhone(customer.phone).review&&<small role="status">{reviewPhoneMessage}</small>}
       </label>)}
-        <label className="assessmentFull">What would you like cleaned?<select value={scope} onChange={event=>setScope(event.target.value)}><option value="exterior">Exterior windows</option><option value="inside-and-out">Interior and exterior windows</option><option value="unsure">Help me decide</option></select></label>
-        <label className="assessmentFull">Tell us about your home (optional)<textarea rows={4} maxLength={2000} value={details} onChange={event=>setDetails(event.target.value)} placeholder="Approximate home size, window count, number of stories, access details, or links to photos of the windows"/></label>
+        <label className="assessmentFull">What would you like cleaned?<select value={scope} onChange={event=>{setScope(event.target.value);setContactConsent(false)}}>{Object.entries(residentialEstimateScopeLabels).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label>
+        <label className="assessmentFull">Tell us about your home (optional)<textarea rows={4} maxLength={2000} value={details} onChange={event=>setDetails(event.target.value)} placeholder={service?.placeholder||'Approximate home size, window count, number of stories, access details, or links to photos of the windows'}/></label>
       </div>
       <section className="resEstimatePhotos" aria-labelledby="res-estimate-photo-title">
         <h3 id="res-estimate-photo-title">Photos of your home <span>(optional, up to four)</span></h3>
-        <p id="res-estimate-photo-help">To help us prepare your free estimate faster, please upload or take a clear photo of each applicable side of your house: front, back, left and right. Show the windows and access around each side. Avoid including people or sensitive information.</p>
+        <p id="res-estimate-photo-help">To help us prepare your free estimate faster, please upload or take clear photos of the areas you want cleaned. {service?service.photoHelp:'Show each applicable side of your house: front, back, left and right, including the windows and access around each side.'} Avoid including people or sensitive information.</p>
         <div className="resEstimatePhotoChoices">
           <div><label htmlFor="res-estimate-upload">Upload photos</label><input id="res-estimate-upload" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="res-estimate-photo-help" disabled={busy||preparingPhotos||photos.length>=4} onChange={event=>{void choosePhotos(event.target.files);event.target.value=''}}/></div>
           <div><label htmlFor="res-estimate-camera">Take a photo</label><input id="res-estimate-camera" type="file" accept="image/*" capture="environment" aria-describedby="res-estimate-camera-help" disabled={busy||preparingPhotos||photos.length>=4} onChange={event=>{void choosePhotos(event.target.files);event.target.value=''}}/></div>
@@ -109,7 +111,7 @@ export default function EstimateRequest(){
         {photoError&&<p role="alert">{photoError}</p>}
         {photos.length>0&&<ul className="resEstimatePhotoList">{photos.map((photo,index)=><li key={index}><img src={'data:'+photo.mime+';base64,'+photo.base64} alt={'Home photo '+(index+1)}/><span>{photo.name}</span><button type="button" disabled={busy||preparingPhotos} aria-label={'Remove home photo '+(index+1)} onClick={()=>{setPhotos(current=>current.filter((_,photoIndex)=>photoIndex!==index));setContactConsent(false)}}>Remove</button></li>)}</ul>}
       </section>
-      <label className="estimateContact"><input type="checkbox" checked={contactConsent} onChange={event=>setContactConsent(event.target.checked)}/><span>{residentialEstimateContactText}</span></label>
+      <label className="estimateContact"><input type="checkbox" checked={contactConsent} onChange={event=>setContactConsent(event.target.checked)}/><span>{consent.text}</span></label>
       <button type="submit" disabled={!contactConsent||busy||preparingPhotos}>{busy?'Sending your request…':'Request my free estimate'}</button>
     </fieldset>
     {error&&<p role="alert">{error}</p>}

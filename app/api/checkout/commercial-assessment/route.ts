@@ -5,14 +5,15 @@ import {prepareCommercialAssessment} from '../../../commercial-assessment/assess
 import {boundedCommercialJson,normalizeCommercialPhotos} from '../../../checkout/commercial-photos';
 import {syncSquareEstimate} from '../../../checkout/square-estimate-sync';
 import {after} from 'next/server';
-import {commercialAssessmentConsentVersion} from '../../../estimate-square-consent';
+import {commercialConsentForScope} from '../../../estimate-square-consent';
 
 export const runtime='nodejs';
 export async function POST(req:Request){
  try{
   await guardCheckout(req,true);await limitCheckout(req,'create');
   const input=await boundedCommercialJson(req);
-  if((input as Record<string,unknown>).consentVersion!==commercialAssessmentConsentVersion)throw Error('Refresh the form to review the current consent.');
+  const consent=commercialConsentForScope((input as Record<string,unknown>).scope);
+  if(!consent||(input as Record<string,unknown>).consentVersion!==consent.version)throw Error('Refresh the form to review the current consent.');
   const details=prepareCommercialAssessment(input),photos=normalizeCommercialPhotos((input as Record<string,unknown>).photos??[]);
   const assessment=await createCommercialAssessment(details,photos);
   after(async()=>{try{await syncSquareEstimate('commercial',assessment.id)}catch{/* The durable worker retries independently. */}});

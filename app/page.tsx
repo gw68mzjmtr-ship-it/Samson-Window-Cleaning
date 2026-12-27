@@ -2,7 +2,9 @@
 import { useEffect, useRef, useState } from 'react';
 import PricingOverview from './PricingOverview';
 import QuickContact from './QuickContact';
-import { ArrowRight, Check, Menu, X, Play, Gem, ShieldCheck, CalendarDays, ChevronLeft, ChevronRight, Star } from 'lucide-react';
+import { ExteriorServicesOverview } from './ExteriorServicePage';
+import { exteriorServices, exteriorServiceSlugs } from './exterior-services';
+import { ArrowRight, Check, Menu, X, Play, Gem, ShieldCheck, CalendarDays, ChevronLeft, ChevronRight, ChevronDown, Star } from 'lucide-react';
 
 const services=[{name:'Residential Homes',img:'/Residential%20Homes.png',desc:'One-time window cleaning for your home. Request a free estimate.'},{name:'Storefronts',img:'/Storefront%20for%20exterior%20window%20cleanng%20section.png',desc:'Retail, restaurants, and small businesses.'},{name:'HOA Common Areas',img:'/HOAs%20and%20TownHomes.png',desc:'Clubhouses, shared facilities, and managed common areas.'},{name:'Commercial Properties',img:'/Commercial%20Properties.png',desc:'Accessible commercial glass, including larger single-story facilities.'}];
 const videos: {name:string;img:string;youtubeId?:string}[]=[{name:'CARMEL COUNTRY CLUB',img:'/1021%20(2)-Cover.jpg',youtubeId:'g4onoyqjLv4'},{name:'$14 MILLION MANSION',img:'/Mansion%20POV%20Slattery-Cover.jpg',youtubeId:'W3kXIDsKGtc'},{name:'COMMERCIAL STOREFRONT',img:'/Commercial%20Store%20Front-Cover.jpg',youtubeId:'avdkKhzj1qs'},{name:'$4.7 MILLION HOME — INTERIOR DETAIL',img:'/4.7%20Million%20Dollar%20Home%20Cover.jpg',youtubeId:'9yBsoffK3Nw'},{name:'$4.5 MILLION HOME',img:'/%244.5%20Million%20Home-Cover.jpg',youtubeId:'MAMio9fC26c'},{name:'$3.4 MILLION HOME',img:'/%243.4%20Million%20Home-Cover.jpg',youtubeId:'ugxOxgmcm3g'},{name:'$2.8 MILLION HOME',img:'/%242.8%20Million%20Home-Cover.jpg',youtubeId:'ZJkllNbgvAc'},{name:'$2.5 MILLION HOME',img:'/%242.5%20Million%20Dollar%20Home-Cover.jpg',youtubeId:'bQy_nXQYnSo'},{name:'$1.7 MILLION HOME',img:'/%241.7%20Million%20Home-Cover.jpg',youtubeId:'k2gaQRM7In4'},{name:'$1.5 MILLION HOME',img:'/%241.5%20Million%20Dollar%20Home-Cover.jpg',youtubeId:'yaf29e2TusM'},{name:'$1.3 MILLION HOME',img:'/%241.3%20Million%20Home-Cover.jpg',youtubeId:'YzOJTUiOkQ4'},{name:'$1 MILLION HOME',img:'/%241%20Million%20Home-Cover.jpg',youtubeId:'QWvdpQKI2dk'}];
@@ -60,6 +62,15 @@ const customerReviews=[
 const email=process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'zach@samsonwindowcleaning.com';
 const contact=(subject='Window cleaning service')=>{window.location.href='mailto:'+email+'?subject='+encodeURIComponent('Samson — '+subject)+'&body='+encodeURIComponent('Hello Samson,\n\nI would like to request service.\nProperty address:\nWindow count:\nService frequency:\nPhone:\n')};
 export default function Home(){const [open,setOpen]=useState(false);const [activeVideo,setActiveVideo]=useState<string|null>(null);
+const [serviceMenuOpen,setServiceMenuOpen]=useState(false);
+const serviceMenuRef=useRef<HTMLDetailsElement>(null);
+const closeServicesMenu=()=>{if(serviceMenuRef.current)serviceMenuRef.current.open=false;setServiceMenuOpen(false);setOpen(false);};
+useEffect(()=>{
+  if(!serviceMenuOpen)return;
+  const closeOutside=(event:Event)=>{if(event.target instanceof Node&&!serviceMenuRef.current?.contains(event.target)){if(serviceMenuRef.current)serviceMenuRef.current.open=false;setServiceMenuOpen(false);}};
+  document.addEventListener('pointerdown',closeOutside);document.addEventListener('focusin',closeOutside);
+  return()=>{document.removeEventListener('pointerdown',closeOutside);document.removeEventListener('focusin',closeOutside);};
+},[serviceMenuOpen]);
 const videoRailRef=useRef<HTMLDivElement>(null);
 const reviewRailRef=useRef<HTMLDivElement>(null);
 const [reviewScroll,setReviewScroll]=useState({left:false,right:true});
@@ -101,7 +112,7 @@ const scrollVideos=(direction:-1|1)=>{
   rail.scrollBy({left:direction*distance,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 };
 useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflow;document.body.style.overflow='hidden';const onEscape=(event:KeyboardEvent)=>{if(event.key==='Escape')setActiveVideo(null)};window.addEventListener('keydown',onEscape);return()=>{document.body.style.overflow=previous;window.removeEventListener('keydown',onEscape)}},[activeVideo]);return <>
-<header className="mockHeader"><a className="mockLogo" href="#home"><img src="/samson-approved-logo.png" alt="Samson Professional Window Cleaning"/></a><nav className={open?'mockNav open':'mockNav'}><a className="active" href="#home" onClick={()=>setOpen(false)}>Home</a><a href="/residential-estimate" onClick={()=>setOpen(false)}>Residential</a><a href="/storefront-pricing" onClick={()=>setOpen(false)}>Storefronts</a><a href="/commercial-assessment" onClick={()=>setOpen(false)}>Commercial</a><a href="#work" onClick={()=>setOpen(false)}>Our Work</a><a href="#about" onClick={()=>setOpen(false)}>About</a></nav><a href="/get-started" className="mockRedBtn mockHeaderCta">Explore Subscriptions <ArrowRight size={18}/></a><button aria-label="Toggle menu" className="mockMenu" onClick={()=>setOpen(!open)}>{open?<X/>:<Menu/>}</button></header>
+<header className="mockHeader"><a className="mockLogo" href="#home" onClick={closeServicesMenu}><img src="/samson-approved-logo.png" alt="Samson Professional Window Cleaning"/></a><nav id="samson-main-nav" aria-label="Main navigation" className={open?'mockNav open':'mockNav'}><a className="active" href="#home" onClick={closeServicesMenu}>Home</a><details ref={serviceMenuRef} className="esNavGroup" onToggle={event=>setServiceMenuOpen(event.currentTarget.open)} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();if(serviceMenuRef.current)serviceMenuRef.current.open=false;setServiceMenuOpen(false);serviceMenuRef.current?.querySelector('summary')?.focus();}}}><summary>Services<ChevronDown size={15} aria-hidden="true"/></summary><div className="esNavLinks"><div><strong>Window Cleaning</strong><a href="/residential-estimate" onClick={closeServicesMenu}>Residential</a><a href="/storefront-pricing" onClick={closeServicesMenu}>Storefronts</a><a href="/commercial-assessment" onClick={closeServicesMenu}>Commercial / HOA</a></div><div><strong>Exterior Care</strong>{exteriorServiceSlugs.map(slug=><a key={slug} href={'/'+slug} onClick={closeServicesMenu}>{exteriorServices[slug].title}</a>)}</div></div></details><a href="#work" onClick={closeServicesMenu}>Our Work</a><a href="#about" onClick={closeServicesMenu}>About</a></nav><a href="/get-started" className="mockRedBtn mockHeaderCta">Explore Subscriptions <ArrowRight size={18}/></a><button aria-label="Toggle menu" aria-expanded={open} aria-controls="samson-main-nav" className="mockMenu" onClick={()=>{closeServicesMenu();setOpen(!open);}}>{open?<X/>:<Menu/>}</button></header>
 <main id="home">
 <section className="mockHero mockHeroPhoto">
   <img className="mockHeroPhotoImage" src="/Professional%20Window%20Cleaner%20at%20Work.png" alt="Samson technician cleaning commercial glass with a water-fed pole" fetchPriority="high" />
@@ -122,6 +133,7 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
   </div>
 </section>
 <section id="services" className="mockServices"><div className="mockHeading"><div><p className="mockEyebrow">Our Services</p><h2>Exterior Window Cleaning</h2></div><p>Streak-free results using professional water-fed pole systems.<br/>One-time residential cleaning and regular care for storefronts, commercial properties, and HOA common areas.</p></div><div className="mockServiceGrid">{services.map(s=><article key={s.name}><img src={s.img} alt={s.name}/><h3>{s.name}</h3><p>{s.desc}</p>{s.name==='Residential Homes'&&<a href="/residential-estimate" className="mockTextLink">Request a free estimate →</a>}</article>)}</div></section>
+<ExteriorServicesOverview/>
 <PricingOverview/>
 
 
@@ -210,6 +222,6 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
     <a className="mockBookingOption" href="/commercial-assessment"><h3><span>Commercial &amp; HOA</span><ArrowRight size={19} aria-hidden="true"/></h3><p>Request an assessment for a commercial property or HOA.</p></a>
   </div>
 </section>
-<QuickContact blocked={open||Boolean(activeVideo)}/>
-</main><footer className="mockFooter"><div className="mockFooterBrand"><img src="/samson-approved-logo.png" alt="Samson Professional Window Cleaning"/></div><div><a href="https://www.instagram.com/samsoncleans/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.youtube.com/@samsoncleans" target="_blank" rel="noopener noreferrer">YouTube</a><a href="#quick-contact">Contact</a><a href="/checkout">Existing booking</a><a href="/storefront-terms">Existing subscription terms</a><a href="/privacy">Privacy</a></div></footer>
+<QuickContact blocked={open||serviceMenuOpen||Boolean(activeVideo)}/>
+</main><footer className="mockFooter"><div className="mockFooterBrand"><img src="/samson-approved-logo.png" alt="Samson Professional Window Cleaning"/></div><div className="esHomeFooterLinks"><a href="https://www.instagram.com/samsoncleans/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.youtube.com/@samsoncleans" target="_blank" rel="noopener noreferrer">YouTube</a><a href="#quick-contact">Contact</a>{exteriorServiceSlugs.map(slug=><a key={slug} href={'/'+slug}>{exteriorServices[slug].title}</a>)}<a href="/checkout">Existing booking</a><a href="/storefront-terms">Existing subscription terms</a><a href="/privacy">Privacy</a></div></footer>
 </>}

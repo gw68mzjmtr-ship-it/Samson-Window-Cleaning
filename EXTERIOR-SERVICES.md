@@ -1,0 +1,16 @@
+# Exterior service pages and corner text box
+
+Public pages: `/gutter-cleaning`, `/pressure-washing`, `/soft-washing`. Each has its own title, service copy, labelled illustrative artwork, property-specific estimate links, process, FAQs and related services. The homepage includes the three new cards and a compact Services menu while retaining window-cleaning offerings and storefront subscriptions.
+
+For each service slug, `/residential-estimate?service=<slug>` selects the service for a home and `/commercial-assessment?service=<slug>` selects it for a commercial or HOA property. Only one exact allowlisted query value is recognized. Unknown or repeated values use the normal window-cleaning form. Changing scope clears the contact-consent checkbox. Scope and the matching new consent version are saved and appear in the existing owner email/review and consented Square lead notes. Historical window records, consent versions, fingerprints and notification states remain unchanged. No billing, appointment or payment operation was added.
+
+The former callback modal is replaced by a small lower-right Text Samson box on the homepage and three new pages. It uses the current published contact number, 980-249-7738. The customer writes a draft, opens their own texting app, reviews it and taps Send there. The website does not send SMS, add a paid messaging provider, report delivery, or save drafts to its database or browser storage. A Copy message control and call/callback links cover devices that lack an SMS app or do not honor body prefill. Physical iPhone/Android composer behavior must be checked on those devices; desktop browser checks establish the encoded recipient/body and UI only.
+
+## Release order
+
+1. Run focused tests and the production build, then inspect the pages, menu and text box at phone/tablet/desktop sizes. Use fictional data and mocks; no live requests, email, SMS, Square or payment tests.
+2. Before publishing, update the existing Apps Script notification relay. The only relay-source change after callback release v5 is adding the three residential scope labels to its `scopes` map. Preserve the existing deployment URL, execute-as account and access, and deploy a new version. New residential requests would otherwise be rejected by the older relay.
+3. Deploy this website commit to the existing Render service. Startup applies additive migration `020-exterior-estimate-scopes.sql`, narrowly replacing the known residential-scope constraint without rewriting records. It fails atomically on an unexpected constraint instead of dropping unrelated safeguards. Its old constraint deparse must match the actual hosted database before application.
+4. Verify all three public pages and six estimate links, the new database scope rule and ordinary window/callback pages. Confirm no test submissions were created. Do not change existing payment flags, customer authorizations or recurring billing.
+
+The live database was inspected read-only before release preparation: one scope constraint, `samson_residential_estimates_record_check2`, exactly the expected old three-value enum; zero records with missing or unknown historical scope. Production application and post-deploy verification remain separate steps.

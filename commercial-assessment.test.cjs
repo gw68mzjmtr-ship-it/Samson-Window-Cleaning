@@ -34,7 +34,7 @@ test('assessment validation bounds every field, permits optional notes, and stri
  assert.equal(normalized.name,input.name);assert.equal(normalized.email,input.email);assert.equal(normalized.contactConsent,true);assert.equal(normalized.consentText,model.commercialAssessmentContactText);
  for(const key of ['payment','visits','autoRenewAuthorized','invoice','photos'])assert.equal(normalized[key],undefined);
  for(const type of model.commercialPropertyTypes)assert.equal(model.prepareCommercialAssessment({...input,type}).type,type);
- for(const scope of model.commercialAssessmentScopes)assert.equal(model.prepareCommercialAssessment({...input,scope}).scope,scope);
+ for(const scope of model.commercialAssessmentScopes)assert.equal(model.prepareCommercialAssessment({...input,scope,consentVersion:load('app/estimate-square-consent.ts').commercialConsentForScope(scope).version}).scope,scope);
  assert.equal(model.prepareCommercialAssessment({...input,frequency:undefined,buildings:undefined,details:undefined}).frequency,'Not sure yet');
  for(const patch of [{contactConsent:false},{website:'robot'},{requestKey:'bad'},{name:''},{organization:''},{email:'bad'},{phone:'123'},{address:''},{type:'unknown'},{scope:'unknown'},{frequency:'daily'},{name:'Bad\nName'},{details:'x'.repeat(2001)},{address:'x'.repeat(501)},{media:'x'.repeat(1001)},{details:'bad\0notes'},{details:'bad\ud800notes'}])assert.throws(()=>model.prepareCommercialAssessment({...input,...patch}));
  assert.equal(model.prepareCommercialAssessment({...input,details:'Check access 🔍'}).details,'Check access 🔍');
@@ -65,7 +65,7 @@ test('durable requests retry identically, bind ordered private photos, and roll 
 test('public intake requires exact origin, contact consent and bounded photos before returning a saved reference',async()=>{
  const prior={...process.env},db=database();let limits=0,failSync=false;const afterTasks=[],syncCalls=[];
  const flushAfter=async()=>{while(afterTasks.length)await afterTasks.shift()()};
- const route=compile('app/api/checkout/commercial-assessment/route.ts',{'../../../checkout/security':security,'../../../checkout/engine':{limitCheckout:async()=>{limits++}},'../../../checkout/commercial-assessments':db.store,'../../../commercial-assessment/assessment-model':model,'../../../checkout/commercial-photos':photos,'../../../estimate-square-consent':{commercialAssessmentConsentVersion:model.commercialAssessmentConsentVersion},'../../../checkout/square-estimate-sync':{syncSquareEstimate:async(kind,id)=>{assert.equal(kind,'commercial');assert(!db.active());assert(db.queued.has(id));syncCalls.push(id);if(failSync)throw Error('Fictional directory outage')}},'next/server':{after:action=>{assert(!db.active());afterTasks.push(action)}}});
+ const route=compile('app/api/checkout/commercial-assessment/route.ts',{'../../../checkout/security':security,'../../../checkout/engine':{limitCheckout:async()=>{limits++}},'../../../checkout/commercial-assessments':db.store,'../../../commercial-assessment/assessment-model':model,'../../../checkout/commercial-photos':photos,'../../../estimate-square-consent':load('app/estimate-square-consent.ts'),'../../../checkout/square-estimate-sync':{syncSquareEstimate:async(kind,id)=>{assert.equal(kind,'commercial');assert(!db.active());assert(db.queued.has(id));syncCalls.push(id);if(failSync)throw Error('Fictional directory outage')}},'next/server':{after:action=>{assert(!db.active());afterTasks.push(action)}}});
  const request=(body,origin='https://assessment.example')=>new Request('https://assessment.example/api/checkout/commercial-assessment',{method:'POST',headers:{host:'assessment.example',origin},body:typeof body==='string'?body:JSON.stringify(body)});
  try{
   process.env.SAMSON_LIVE_CHECKOUT_MODE='public';process.env.SAMSON_PUBLIC_CHECKOUT_READY='1';process.env.SAMSON_CHECKOUT_ORIGIN='https://assessment.example';
@@ -75,5 +75,13 @@ test('public intake requires exact origin, contact consent and bounded photos be
   await flushAfter();failSync=true;assert.deepEqual(await (await route.POST(request(input))).json(),saved);await flushAfter();failSync=false;assert.deepEqual(syncCalls,[saved.id,saved.id,saved.id]);assert.equal(db.writes(),1);assert.equal(db.queued.size,1);
   for(const body of [{...input,contactConsent:false},{...input,consentVersion:undefined},{...input,consentVersion:'commercial-assessment-contact-2026-12-12-v1'},{...input,address:''},{...input,photos:Array(5).fill({})},{...input,photos:[{name:'bad.svg',mime:'image/svg+xml',base64:'PHN2Zy8+'}]},'x'.repeat(photos.maxCommercialJsonBytes+1)])assert.equal((await route.POST(request(body))).status,409);
   const before=limits;assert.equal((await route.POST(request(input,'https://untrusted.example'))).status,409);assert.equal(limits,before);assert.equal(db.writes(),1);
+  const extraServices=load('app/estimate-services.ts').exteriorEstimateServices,consents=load('app/estimate-square-consent.ts');
+  for(const [index,service] of extraServices.entries()){
+   const body={...input,requestKey:'62d5b47'+index+'-04ad-48fe-8189-cc6c59d09598',scope:service.label,consentVersion:consents.commercialConsentForScope(service.label).version};
+   assert.equal((await route.POST(request({...body,consentVersion:input.consentVersion}))).status,409);assert(!db.rows.has(body.requestKey));
+   const accepted=await route.POST(request(body));assert.equal(accepted.status,200);const receipt=await accepted.json();await flushAfter();
+   assert.equal(db.rows.get(body.requestKey).scope,service.label);assert.deepEqual(await (await route.POST(request(body))).json(),receipt);await flushAfter();
+   assert.equal((await route.POST(request({...body,scope:extraServices[(index+1)%extraServices.length].label}))).status,409);assert.equal(db.rows.get(body.requestKey).scope,service.label);
+  }
  }finally{for(const key of Object.keys(process.env))if(!(key in prior))delete process.env[key];Object.assign(process.env,prior)}
 });

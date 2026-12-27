@@ -2,11 +2,13 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const Module=require('node:module');
 const ts=require('typescript');
+const vm=require('node:vm');
 const load=require('./scripts/test-module-loader.cjs');
 const estimates=load('app/residential-estimate/estimate-model.ts');
 const signups=load('app/storefront-signup-model.ts');
 const assessments=load('app/commercial-assessment/assessment-model.ts');
 const callbacks=load('app/checkout/callback-model.ts');
+const exteriorServices=load('app/estimate-services.ts'),estimateConsents=load('app/estimate-square-consent.ts');
 const moduleForTest=new Module('estimate-notifications');
 moduleForTest.require=name=>{
  if(name==='../zoho-trial/runtime-store')return {sharedDatabase:()=>{throw Error('Unexpected live database access')}};
@@ -98,6 +100,16 @@ function database(records=[residential]){
  assert.equal(commercialPayload.ownerReviewUrl,'https://review.example/commercial-assessment/review#id='+commercial.id+'&access=fictional-commercial-review-capability');
  assert(!Object.hasOwn(commercialPayload,'to'));assert(!Object.hasOwn(commercialPayload,'recipient'));assert(!Object.hasOwn(commercialPayload,'photos'));assert(!Object.hasOwn(commercialPayload,'payment'));
  assert.equal(commercialDb.rows[0].status,'sent');assert.equal(commercialDb.rows[0].attempts,1);
+ for(const service of exteriorServices.exteriorEstimateServices){
+  const consent=estimateConsents.residentialConsentForScope(service.slug),homeDb=database([{...residential,scope:service.slug,consentVersion:consent.version,consentText:consent.text}]);let outgoing;
+  const props=new Map();let held=false;
+  const relayContext={JSON,Date,Number,Object,Array,Error,isFinite,LockService:{getScriptLock:()=>({tryLock(){held=true;return true},hasLock:()=>held,releaseLock(){held=false}})},PropertiesService:{getScriptProperties:()=>({getProperty:key=>props.get(key)||null,setProperty:(key,value)=>props.set(key,value)})},MailApp:{getRemainingDailyQuota:()=>10,sendEmail:value=>{outgoing=value}},ContentService:{MimeType:{JSON:'application/json'},createTextOutput(text){return {text,setMimeType(){return this}}}},Utilities:{formatDate:()=> 'Fictional Eastern time'}};
+  vm.runInNewContext(fs.readFileSync('scripts/estimate-mail-relay.gs','utf8'),relayContext);
+  assert.equal((await drain({webhookUrl:relay,sql:homeDb.sql,now:homeDb.now,fetch:async(_url,init)=>{const result=JSON.parse(relayContext.doPost({postData:{contents:init.body}}).text);return {ok:true,url:'https://script.googleusercontent.com/macros/echo',json:async()=>result}}})).sent,1);
+  assert.equal(outgoing.to,'zach@samsonwindowcleaning.com');assert(outgoing.body.includes('Requested cleaning: '+service.label));assert(outgoing.body.includes(customer.street));assert(outgoing.body.includes('/residential-estimate/review#id='+residential.id));assert.equal(outgoing.htmlBody,undefined);assert.equal(homeDb.rows[0].status,'sent');
+  const businessConsent=estimateConsents.commercialConsentForScope(service.label),businessDb=database([{...commercial,scope:service.label,consentVersion:businessConsent.version,consentText:businessConsent.text}]);let commercialServicePayload;
+  assert.equal((await drain({webhookUrl:relay,sql:businessDb.sql,now:businessDb.now,fetch:async(_url,init)=>{commercialServicePayload=JSON.parse(init.body);return response(commercial.id)}})).sent,1);assert.equal(commercialServicePayload.assessment.scope,service.label);assert.equal(commercialServicePayload.assessment.address,commercial.address);
+ }
  const callbackDb=database([callback]);let callbackPayload;
  assert.equal((await drain({webhookUrl:relay,sql:callbackDb.sql,now:callbackDb.now,fetch:async(_url,init)=>{callbackPayload=JSON.parse(init.body);return response(callbackPayload.id)}})).sent,1);
  assert.deepEqual(callbackPayload,{id:callback.id,kind:'callback-request',customer:{name:callback.name,email:callback.email,phone:callback.phone},message:callback.message,source:'footer',consentVersion:callbacks.callbackConsentVersion,createdAt});

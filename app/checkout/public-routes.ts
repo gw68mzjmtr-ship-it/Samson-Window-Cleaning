@@ -9,7 +9,7 @@ export function publicSiteHost(host:string|null){
 export function publicSiteRoute(path:string){
  if(path==='/api/checkout/pos-return'||path==='/.well-known/apple-developer-merchantid-domain-association')return true;
  if(path.startsWith('/.well-known/'))return false;
- if(['/','/get-started','/residential','/residential-estimate','/residential-estimate/thank-you','/residential-estimate/review','/booking','/booking/walkthrough','/checkout','/service-terms','/privacy','/storefront-pricing','/commercial-assessment','/commercial-assessment/review','/samson-logo.png','/storefront-terms','/storefront/manage','/storefront/review','/storefront/enroll'].includes(path))return true;
+ if(['/','/get-started','/gutter-cleaning','/pressure-washing','/soft-washing','/residential','/residential-estimate','/residential-estimate/thank-you','/residential-estimate/review','/booking','/booking/walkthrough','/checkout','/service-terms','/privacy','/storefront-pricing','/commercial-assessment','/commercial-assessment/review','/samson-logo.png','/storefront-terms','/storefront/manage','/storefront/review','/storefront/enroll'].includes(path))return true;
  if(/^\/api\/checkout\/(?:availability|orders|payment|storefront-orders|subscription|signup|residential-estimate|residential-review|commercial-assessment|commercial-review|enrollment|review|agreement-email|callback)$/.test(path))return true;
  return !path.startsWith('/api/')&&!path.startsWith('/zoho-trial')&&!path.startsWith('/checkout/')&&/\.(?:png|jpe?g|webp|svg|ico|woff2?|css|mp4)$/i.test(path);
 }

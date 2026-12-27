@@ -18,7 +18,7 @@ function doPost(event) {
       if (!customer || typeof customer[key] !== 'string' || !customer[key].trim() || customer[key].length > 200) throw new Error('Invalid contact');
     });
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)) throw new Error('Invalid email');
-    var scopes = {'exterior': 'Exterior windows', 'inside-and-out': 'Interior and exterior windows', 'unsure': 'Help choosing services'};
+    var scopes = {'exterior': 'Exterior windows', 'inside-and-out': 'Interior and exterior windows', 'unsure': 'Help choosing services', 'gutter-cleaning': 'Gutter cleaning', 'pressure-washing': 'Pressure washing', 'soft-washing': 'Soft washing'};
     var storefront = request.kind === 'storefront-signup';
     if (!storefront && request.kind !== 'residential-estimate') throw new Error('Invalid request type');
     if (storefront) {

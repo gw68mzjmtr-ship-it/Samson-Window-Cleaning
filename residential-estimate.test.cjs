@@ -150,7 +150,7 @@ for(const change of [
    '../../../residential-estimate/estimate-model':model,
    '../../../checkout/residential-photos':photoModule,
    '../../../checkout/square-estimate-sync':routeSync,
-   '../../../estimate-square-consent':{residentialEstimateConsentVersion:model.residentialEstimateConsentVersion},
+   '../../../estimate-square-consent':load('app/estimate-square-consent.ts'),
    'next/server':{after:action=>{assert(!inTransaction);afterTasks.push(action)}},
   };
   const route=withDependencies('app/api/checkout/residential-estimate/route.ts',dependencies);
@@ -215,6 +215,14 @@ for(const change of [
   const queueInterrupted={...withPhotos,requestKey:'49e2780c-5cb7-42fb-bba2-e7d35e975253'};failQueue=true;const beforeSync=syncCalls.length;
   assert.equal((await route.POST(request(queueInterrupted))).status,409);assert(!records.has(queueInterrupted.requestKey));assert.equal(photoRows.length,8);assert.equal(queued.size,3);assert.equal(inserted,3);assert.equal(syncCalls.length,beforeSync);assert.equal(afterTasks.length,0);
   assert.equal((await route.POST(request(queueInterrupted))).status,200);await flushAfter();assert.equal(photoRows.length,12);assert.equal(queued.size,4);assert.equal(inserted,4);
+  const extraServices=load('app/estimate-services.ts').exteriorEstimateServices,consents=load('app/estimate-square-consent.ts');
+  for(const [index,service] of extraServices.entries()){
+   const body={...input,requestKey:'62d5b47'+index+'-04ad-48fe-8189-cc6c59d09598',scope:service.slug,consentVersion:consents.residentialConsentForScope(service.slug).version};
+   assert.equal((await route.POST(request({...body,consentVersion:input.consentVersion}))).status,409);assert(!records.has(body.requestKey));
+   const accepted=await route.POST(request(body));assert.equal(accepted.status,200);const receipt=await accepted.json();await flushAfter();
+   assert.equal(records.get(body.requestKey).scope,service.slug);assert.deepEqual(await (await route.POST(request(body))).json(),receipt);await flushAfter();
+   assert.equal((await route.POST(request({...body,scope:extraServices[(index+1)%extraServices.length].slug}))).status,409);assert.equal(records.get(body.requestKey).scope,service.slug);
+  }
   console.log('PASS: residential scope/contact validation, legacy no-photo fingerprints, four optional private photos, ordered immutable retries, atomic estimate/photo rollback, origin/body/service-area checks and estimate/photo-table-only writes. No provider requests or payments.');
  }finally{
   global.fetch=networkFetch;

@@ -4,6 +4,7 @@ import {localTrialAllowed} from '../server';
 import {listStorefrontSignups,type StorefrontSignupWithNotification} from '../../checkout/storefront-signups';
 import {listResidentialEstimates,type ResidentialEstimateWithNotification} from '../../checkout/residential-estimates';
 import {reviewLink} from '../../checkout/enrollment-access';
+import {residentialEstimateScopeLabels} from '../../estimate-services';
 import '../../booking/walkthrough/walkthrough.css';
 
 export const dynamic='force-dynamic';
@@ -41,7 +42,7 @@ export default async function Page(){
    <h3>{estimate.customer.name}</h3>
    <p><a href={'mailto:'+estimate.customer.email}>{estimate.customer.email}</a> · <a href={'tel:'+estimate.customer.phone}>{estimate.customer.phone}</a></p>
    <p>{[estimate.customer.street,estimate.customer.city,estimate.customer.state,estimate.customer.zip].join(', ')}</p>
-   <p>Requested service · {({'exterior':'Exterior window cleaning','inside-and-out':'Inside and outside window cleaning','unsure':'Needs help choosing services'})[estimate.scope]}</p>
+   <p>Requested service · {residentialEstimateScopeLabels[estimate.scope]}</p>
    {estimate.details&&<p style={{whiteSpace:'pre-wrap'}}>{estimate.details}</p>}
    <p>Contact permission received {new Date(estimate.createdAt).toLocaleString('en-US',{timeZone:'America/New_York'})} Eastern · {estimate.consentText}</p>
    <p>Email to Zach · {({queued:'Queued for delivery',sending:'Sending',sent:'Sent',review_required:'Needs owner review'})[estimate.notificationStatus||'queued']} · {estimate.notificationAttempts||0} attempts{estimate.notificationSentAt?' · '+new Date(estimate.notificationSentAt).toLocaleString('en-US',{timeZone:'America/New_York'})+' Eastern':''}</p>

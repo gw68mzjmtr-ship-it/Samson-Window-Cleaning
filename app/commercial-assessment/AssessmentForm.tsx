@@ -1,6 +1,8 @@
 'use client';
 import {useRef,useState,type FormEvent} from 'react';
-import {commercialAssessmentConsentVersion,commercialAssessmentContactText} from '../estimate-square-consent';
+import {commercialConsentForScope} from '../estimate-square-consent';
+import {exteriorEstimateService,exteriorServiceForCommercialScope,type ExteriorEstimateServiceSlug} from '../estimate-services';
+import {commercialAssessmentScopes} from './assessment-model';
 import {intakePhone,reviewPhoneMessage} from '../intake-phone';
 import './assessment-photos.css';
 
@@ -29,16 +31,18 @@ async function prepareAssessmentPhoto(file:File):Promise<AssessmentPhoto>{
   throw Error('This photo could not be made small enough. Choose another image.');
  }finally{bitmap.close()}
 }
-export default function AssessmentForm(){
+export default function AssessmentForm({initialService}:{initialService?:ExteriorEstimateServiceSlug}={}){
+ const [scope,setScope]=useState<string>(exteriorEstimateService(initialService)?.label||'');
+ const service=exteriorServiceForCommercialScope(scope),consent=commercialConsentForScope(scope);
  const [phoneReview,setPhoneReview]=useState(false);
  const [busy,setBusy]=useState(false),[saved,setSaved]=useState(false),[error,setError]=useState(''),[contactConsent,setContactConsent]=useState(false),[website,setWebsite]=useState(''),[photos,setPhotos]=useState<AssessmentPhoto[]>([]),[preparingPhotos,setPreparingPhotos]=useState(false),[photoError,setPhotoError]=useState('');
  const attempt=useRef<{body:string;key:string}|null>(null),photoPreparation=useRef(false);
  async function submit(event:FormEvent<HTMLFormElement>){
-  event.preventDefault();if(busy||saved||preparingPhotos||!contactConsent)return;
+  event.preventDefault();if(busy||saved||preparingPhotos||!contactConsent||!consent)return;
   const form=new FormData(event.currentTarget),fields=Object.fromEntries(['name','organization','email','phone','address','type','buildings','scope','frequency','timing','role','media','details'].map(key=>[key,String(form.get(key)||'')]));
   const phone=intakePhone(fields.phone);
   if(phone.error){setError(phone.error);return}
-  const body=JSON.stringify({...fields,contactConsent,consentVersion:commercialAssessmentConsentVersion,website,photos});if(attempt.current?.body!==body)attempt.current={body,key:crypto.randomUUID()};
+  const body=JSON.stringify({...fields,contactConsent,consentVersion:consent.version,website,photos});if(attempt.current?.body!==body)attempt.current={body,key:crypto.randomUUID()};
   setBusy(true);setError('');
   try{
    const response=await fetch('/api/checkout/commercial-assessment',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...JSON.parse(body),requestKey:attempt.current.key})}),result=await response.json();
@@ -54,7 +58,7 @@ export default function AssessmentForm(){
  }
  if(saved)return <section className="assessmentForm" role="status"><h2>Thank you for your assessment request!</h2><p>Your project details{photos.length?' and photos':''} have been received. Samson will be in touch within 24 hours to discuss your commercial or HOA project.</p><p>This is a free assessment request. We’ll confirm the scope, price and schedule directly with you.</p></section>;
  return <form className="assessmentForm commercialAssessmentForm" onSubmit={event=>void submit(event)}>
-  <h2>Tell us about the project</h2><p>Start with what you know. An exact window count isn’t needed for this first review.</p>
+  <h2>Tell us about the project</h2><p>{service?service.label+' for a business or HOA. '+service.description:'Start with what you know. An exact window count isn’t needed for this first review.'}</p>
   <fieldset disabled={busy}><legend className="caSrOnly">Contact and project details</legend>
    <label aria-hidden="true" style={{position:'absolute',left:-10000}}>Leave blank<input tabIndex={-1} autoComplete="off" value={website} onChange={event=>setWebsite(event.target.value)}/></label>
    <div className="assessmentFields">
@@ -65,16 +69,16 @@ export default function AssessmentForm(){
     <label className="assessmentFull">Property address<input name="address" autoComplete="street-address" required maxLength={500}/></label>
     <label>Property type<select name="type" required defaultValue=""><option value="" disabled>Select a property type</option><option>Small commercial property</option><option>Larger single-story commercial building</option><option>HOA / community</option><option>Multiple commercial buildings</option><option>Other / unsure</option></select></label>
     <label>Buildings and stories<input name="buildings" placeholder="e.g. 2 buildings, 1 story each" maxLength={200}/></label>
-    <label className="assessmentFull">Areas you want cleaned<select name="scope" required defaultValue=""><option value="" disabled>Select the project scope</option><option>Commercial exterior glass</option><option>Commercial exterior and interior glass</option><option>HOA clubhouse / common areas</option><option>Other / need help defining scope</option></select></label>
-    <label>Service frequency<select name="frequency" defaultValue="Not sure yet"><option>Not sure yet</option><option>One-time</option><option>Monthly</option><option>Twice monthly</option><option>Weekly</option><option>Quarterly / seasonal</option><option>Other recurring schedule</option></select></label>
+    <label className="assessmentFull">Areas you want cleaned<select name="scope" required value={scope} onChange={event=>{setScope(event.target.value);setContactConsent(false)}}><option value="" disabled>Select the project scope</option>{commercialAssessmentScopes.map(option=><option key={option}>{option}</option>)}</select></label>
+    <label>Service frequency<select name="frequency" defaultValue={initialService?'One-time':'Not sure yet'}><option>Not sure yet</option><option>One-time</option><option>Monthly</option><option>Twice monthly</option><option>Weekly</option><option>Quarterly / seasonal</option><option>Other recurring schedule</option></select></label>
     <label>Preferred timing<input name="timing" placeholder="e.g. next month; flexible" maxLength={200}/></label>
     <label className="assessmentFull">Your role / who approves the project<input name="role" placeholder="e.g. owner, property manager, HOA board" maxLength={200}/></label>
     <label className="assessmentFull">Photo or video links (optional)<textarea name="media" rows={2} placeholder="Paste shared photo, video or property-listing links" maxLength={1000}/><small>You can upload photos or take a photo below. Shared photo or video links are optional.</small></label>
-    <label className="assessmentFull">Access and project details<textarea name="details" rows={4} placeholder="Business hours, interior access, obstacles, special glass, approximate window quantity, or anything else we should know" maxLength={2000}/></label>
+    <label className="assessmentFull">Access and project details<textarea name="details" rows={4} placeholder={service?.placeholder||'Business hours, interior access, obstacles, special glass, approximate window quantity, or anything else we should know'} maxLength={2000}/></label>
    </div>
    <section className="caPhotos" aria-labelledby="ca-photo-title">
     <h3 id="ca-photo-title">Property photos <span>(optional, up to four)</span></h3>
-    <p id="ca-photo-help">Show the glass, the sides or buildings you want cleaned, and the area we’ll work from. Clear photos help Samson review the project sooner. Avoid including people or sensitive information.</p>
+    <p id="ca-photo-help">{service?service.photoHelp:'Show the glass, the sides or buildings you want cleaned, and the area we’ll work from.'} Clear photos help Samson review the project sooner. Avoid including people or sensitive information.</p>
     <div className="caPhotoChoices">
      <div><label htmlFor="commercial-assessment-upload">Upload photos</label><input id="commercial-assessment-upload" type="file" multiple accept="image/jpeg,image/png,image/webp" aria-describedby="ca-photo-help" disabled={busy||preparingPhotos||photos.length>=4} onChange={event=>{void choosePhotos(event.target.files);event.target.value=''}}/></div>
      <div><label htmlFor="commercial-assessment-camera">Take a photo</label><input id="commercial-assessment-camera" type="file" accept="image/*" capture="environment" aria-describedby="ca-camera-help" disabled={busy||preparingPhotos||photos.length>=4} onChange={event=>{void choosePhotos(event.target.files);event.target.value=''}}/></div>
@@ -83,8 +87,8 @@ export default function AssessmentForm(){
     {preparingPhotos&&<p role="status">Preparing your photos…</p>}{photoError&&<p role="alert">{photoError}</p>}
     {photos.length>0&&<ul className="caPhotoList">{photos.map((photo,index)=><li key={index}><img src={'data:'+photo.mime+';base64,'+photo.base64} alt={'Property photo '+(index+1)}/><span>{photo.name}</span><button type="button" disabled={busy||preparingPhotos} aria-label={'Remove property photo '+(index+1)} onClick={()=>{setPhotos(current=>current.filter((_,photoIndex)=>photoIndex!==index));setContactConsent(false)}}>Remove</button></li>)}</ul>}
    </section>
-   <label className="caContact"><input type="checkbox" checked={contactConsent} onChange={event=>setContactConsent(event.target.checked)}/><span>{commercialAssessmentContactText}</span></label>
-   <button type="submit" disabled={!contactConsent||busy||preparingPhotos}>{busy?'Sending your assessment request…':'Request my assessment'}</button>
+   <label className="caContact"><input type="checkbox" checked={contactConsent} disabled={!consent} onChange={event=>setContactConsent(event.target.checked)}/><span>{consent?.text||'Choose the project scope to review your contact permission.'}</span></label>
+   <button type="submit" disabled={!contactConsent||!consent||busy||preparingPhotos}>{busy?'Sending your assessment request…':'Request my assessment'}</button>
   </fieldset>
   {error&&<p role="alert">{error}</p>}
   <small>Your assessment request is free. Samson will confirm scope, pricing and scheduling directly with you.</small>

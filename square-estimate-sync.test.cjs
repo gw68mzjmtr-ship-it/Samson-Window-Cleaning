@@ -17,6 +17,7 @@ function mocked(file){
   if(name==='../residential-estimate/estimate-model')return residentialModel;
   if(name==='../commercial-assessment/assessment-model')return commercialModel;
   if(name==='../estimate-square-consent')return load('app/estimate-square-consent.ts');
+  if(name==='../estimate-services')return load('app/estimate-services.ts');
   throw Error('Unexpected dependency '+name);
  };
  target._compile(ts.transpileModule(fs.readFileSync(absolute,'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true}}).outputText,absolute+'.js');return target.exports;
@@ -174,4 +175,16 @@ test('only a new consented lead is retained locally while Square delivery is pau
    assert.equal(db.identities.size,0);
   }
  }finally{process.env.SAMSON_SQUARE_ESTIMATE_SYNC='1'}
+});
+test('new service scopes require their matching consent and only extend existing unpriced directory notes',async()=>{
+ const consent=load('app/estimate-square-consent.ts');
+ for(const service of load('app/estimate-services.ts').exteriorEstimateServices)for(const kind of ['residential','commercial']){
+  const db=database(),scope=kind==='residential'?service.slug:service.label,approval=kind==='residential'?consent.residentialConsentForScope(scope):consent.commercialConsentForScope(scope);
+  const lead=kind==='residential'?residential(id,{scope,consentVersion:approval.version}):commercial(id,{scope,consentVersion:approval.version});db.records[kind].set(id,lead);
+  assert.equal(sync.squareEstimateConsent(kind,lead),true);
+  assert.equal(sync.squareEstimateConsent(kind,{...lead,consentVersion:kind==='residential'?consent.residentialEstimateConsentVersion:consent.commercialAssessmentConsentVersion}),false);
+  assert.equal(sync.squareEstimateConsent(kind,{...lead,consentText:'Different permission'}),false);assert.equal(sync.squareEstimateConsent(kind,{...lead,scope:'unknown'}),false);
+  const notes=sync.squareEstimateSummary(kind,lead);assert(notes.includes('Requested scope: '+service.label));assert(notes.includes('Unpriced lead; not booked or paid. No Subscription or card authorization.'));
+  const d=directory();await queue(db,kind);await execute(db,d,kind);assert.equal(state(db,kind).status,'synced');assert(d.calls.some(call=>call.method==='note'));assert(d.calls.every(call=>['capabilities','resolve','verify','note'].includes(call.method)));
+ }
 });
