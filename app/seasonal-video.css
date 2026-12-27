@@ -1,0 +1,25 @@
+.svFeature{box-sizing:border-box;width:100%;min-width:0;padding:clamp(36px,5vw,72px) var(--samson-layout-edge,24px);background:radial-gradient(ellipse at 14% 20%,#291a16 0,transparent 58%),#0d0e10;border-top:1px solid #4b3b27;border-bottom:1px solid #313035}
+.svFeatureInner{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);align-items:center;gap:clamp(30px,5vw,72px);width:100%;max-width:1380px;margin-inline:auto}
+.svFeatureCopy,.svFeatureMedia{min-width:0}
+.svEyebrow{margin:0 0 17px;color:#e7bc50;font-size:11px;line-height:1.5;font-weight:800;letter-spacing:2px;text-transform:uppercase}
+.svFeatureCopy h2{margin:0;font:900 clamp(38px,4.1vw,62px)/.97 'Barlow Condensed',Impact,sans-serif;text-transform:uppercase;letter-spacing:.2px;color:#fff}
+.svFeatureCopy h2 span{color:#e7bc50}
+.svFeatureCopy>p:not(.svEyebrow){max-width:510px;margin:23px 0 20px;color:#c9c6c7;font-size:15px;line-height:1.8}
+.svServicesLink{display:inline-flex;align-items:center;gap:12px;min-height:46px;color:#fff;border-bottom:1px solid #ee2636;font-size:13px;font-weight:800}
+.svServicesLink svg,.svYouTubeLink svg{flex-shrink:0;color:#e7bc50}
+.svServicesLink:hover{color:#e7bc50}
+.svVideoPreview{position:relative;display:block;box-sizing:border-box;width:100%;min-width:200px;min-height:200px;aspect-ratio:16/9;overflow:hidden;margin:0;padding:0;border:1px solid #75603b;border-radius:8px;background:#08090a;color:#fff;cursor:pointer;text-align:left;box-shadow:0 20px 50px #0005}
+.svVideoPreview>img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center}
+.svPreviewShade{position:absolute;inset:0;background:linear-gradient(180deg,#0000 20%,#0002 55%,#000c 100%)}
+.svPlayIcon{position:absolute;top:50%;left:50%;display:flex;align-items:center;justify-content:center;width:74px;height:74px;transform:translate(-50%,-50%);border:1px solid #ffb9bd;border-radius:50%;background:#e51e31;box-shadow:0 7px 28px #0006}
+.svPlayIcon svg{margin-left:4px}
+.svVideoPreview:hover .svPlayIcon{background:#bd1022}
+.svPlayLabel{position:absolute;left:23px;right:23px;bottom:20px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;line-height:1.5;font-weight:800}
+.svPlayLabel svg{flex-shrink:0;color:#e7bc50}
+.svYouTubeLink{display:flex;align-items:center;justify-content:flex-end;gap:8px;min-height:44px;margin-top:5px;color:#bbb7bb;font-size:11px;line-height:1.5;text-decoration:underline;text-underline-offset:3px}
+.svVideoPreview:focus-visible,.svServicesLink:focus-visible,.svYouTubeLink:focus-visible{outline:2px solid #e7bc50;outline-offset:5px}
+/* Keep both the seasonal player and existing project players usable on phones. */
+.mockVideoDialog .mockVideoFrame{min-width:200px;min-height:200px}
+.mockVideoDialog .mockVideoFrame iframe{min-width:200px;min-height:200px}
+@media(max-width:800px){.svFeatureInner{grid-template-columns:1fr;gap:26px}.svFeatureCopy h2{font-size:clamp(37px,7vw,52px)}.svFeatureCopy>p:not(.svEyebrow){max-width:620px;margin:19px 0 14px}.svFeatureMedia{width:100%;max-width:730px}.svVideoPreview{aspect-ratio:16/9}.svYouTubeLink{justify-content:flex-start}}
+@media(max-width:480px){.svFeature{padding:34px 18px}.svEyebrow{font-size:10px;margin-bottom:14px}.svFeatureCopy>p:not(.svEyebrow){font-size:14px}.svPlayIcon{width:61px;height:61px}.svPlayIcon svg{width:24px;height:24px}.svPlayLabel{left:17px;right:17px;bottom:15px;font-size:12px}.svVideoPreview{min-height:200px}.mockVideoDialog .mockVideoClose{width:44px;height:44px;flex-basis:44px}.mockVideoDialog .mockVideoDialogTop{gap:10px}.mockVideoDialog .mockVideoDialogTop strong{overflow-wrap:anywhere}}

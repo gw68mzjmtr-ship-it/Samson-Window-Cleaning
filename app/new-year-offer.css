@@ -14,9 +14,10 @@
 .nyOfferDetails>p{margin:0 0 15px;color:#d0cbd0;font:400 13px/1.6 Inter,Arial,sans-serif}
 .nyOfferActions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .nyOfferActions>a{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:12px;border:1px solid #ef232b;border-radius:4px;background:#ef232b;color:#fff;font:800 13px/1.4 Inter,Arial,sans-serif;text-align:center}
-.nyOfferActions>a:last-child{border-color:#8a7a61;background:transparent}
+.nyOfferActions>a:last-child:not(:first-child){border-color:#8a7a61;background:transparent}
 .nyOfferActions>a:hover{background:#be151f}
-.nyOfferActions>a:last-child:hover{background:#30291f}
+.nyOfferActions>a:last-child:not(:first-child):hover{background:#30291f}
+.nyOfferActionsSingle{grid-template-columns:1fr}
 .nyOfferContinue{display:block;min-height:40px;margin:8px auto 0;padding:8px 15px;border:0;background:transparent;color:#d5c9b5;font:500 12px/1.5 Inter,Arial,sans-serif;text-decoration:underline;text-underline-offset:3px}
 .nyOfferTrigger:focus-visible,.nyOfferDialog :is(button,a):focus-visible{outline:3px solid #f0c65c;outline-offset:3px}
 @media(min-width:741px) and (min-height:600px){.nyOfferCard>img{max-height:calc(100dvh - 280px);object-fit:contain;background:#06152b}}

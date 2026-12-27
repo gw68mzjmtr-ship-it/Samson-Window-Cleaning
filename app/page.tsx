@@ -5,11 +5,13 @@ import QuickContact from './QuickContact';
 import NewYearOffer from './NewYearOffer';
 import { ExteriorServicesOverview } from './ExteriorServicePage';
 import { exteriorServices, exteriorServiceSlugs } from './exterior-services';
+import './seasonal-video.css';
 import { ArrowRight, Check, Menu, X, Play, Gem, ShieldCheck, CalendarDays, ChevronLeft, ChevronRight, ChevronDown, Star } from 'lucide-react';
 
 const services=[{name:'Residential Homes',img:'/Residential%20Homes.png',desc:'One-time window cleaning for your home. Request a free estimate.'},{name:'Storefronts',img:'/Storefront%20for%20exterior%20window%20cleanng%20section.png',desc:'Retail, restaurants, and small businesses.'},{name:'HOA Common Areas',img:'/HOAs%20and%20TownHomes.png',desc:'Clubhouses, shared facilities, and managed common areas.'},{name:'Commercial Properties',img:'/Commercial%20Properties.png',desc:'Accessible commercial glass, including larger single-story facilities.'}];
 const videos: {name:string;img:string;youtubeId?:string}[]=[{name:'CARMEL COUNTRY CLUB',img:'/1021%20(2)-Cover.jpg',youtubeId:'g4onoyqjLv4'},{name:'$14 MILLION MANSION',img:'/Mansion%20POV%20Slattery-Cover.jpg',youtubeId:'W3kXIDsKGtc'},{name:'COMMERCIAL STOREFRONT',img:'/Commercial%20Store%20Front-Cover.jpg',youtubeId:'avdkKhzj1qs'},{name:'$4.7 MILLION HOME — INTERIOR DETAIL',img:'/4.7%20Million%20Dollar%20Home%20Cover.jpg',youtubeId:'9yBsoffK3Nw'},{name:'$4.5 MILLION HOME',img:'/%244.5%20Million%20Home-Cover.jpg',youtubeId:'MAMio9fC26c'},{name:'$3.4 MILLION HOME',img:'/%243.4%20Million%20Home-Cover.jpg',youtubeId:'ugxOxgmcm3g'},{name:'$2.8 MILLION HOME',img:'/%242.8%20Million%20Home-Cover.jpg',youtubeId:'ZJkllNbgvAc'},{name:'$2.5 MILLION HOME',img:'/%242.5%20Million%20Dollar%20Home-Cover.jpg',youtubeId:'bQy_nXQYnSo'},{name:'$1.7 MILLION HOME',img:'/%241.7%20Million%20Home-Cover.jpg',youtubeId:'k2gaQRM7In4'},{name:'$1.5 MILLION HOME',img:'/%241.5%20Million%20Dollar%20Home-Cover.jpg',youtubeId:'yaf29e2TusM'},{name:'$1.3 MILLION HOME',img:'/%241.3%20Million%20Home-Cover.jpg',youtubeId:'YzOJTUiOkQ4'},{name:'$1 MILLION HOME',img:'/%241%20Million%20Home-Cover.jpg',youtubeId:'QWvdpQKI2dk'}];
 const googleReviewsUrl='https://maps.google.com/maps?cid=1169625489972585955';
+const seasonalVideo={youtubeId:'avv4EEVD5zM',title:'Samson exterior cleaning — seasonal feature',thumbnail:'https://i.ytimg.com/vi/avv4EEVD5zM/hqdefault.jpg',fallback:'/Professional%20Window%20Cleaner%20at%20Work.png'};
 const customerReviews=[
   {
     "name": "Don Stamas",
@@ -63,6 +65,10 @@ const customerReviews=[
 const email=process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'zach@samsonwindowcleaning.com';
 const contact=(subject='Window cleaning service')=>{window.location.href='mailto:'+email+'?subject='+encodeURIComponent('Samson — '+subject)+'&body='+encodeURIComponent('Hello Samson,\n\nI would like to request service.\nProperty address:\nWindow count:\nService frequency:\nPhone:\n')};
 export default function Home(){const [open,setOpen]=useState(false);const [activeVideo,setActiveVideo]=useState<string|null>(null);
+const [seasonalThumbnailFailed,setSeasonalThumbnailFailed]=useState(false);
+const videoCloseRef=useRef<HTMLButtonElement>(null);
+const videoWatchRef=useRef<HTMLAnchorElement>(null);
+const activeVideoTitle=activeVideo===seasonalVideo.youtubeId?seasonalVideo.title:videos.find(video=>video.youtubeId===activeVideo)?.name??'Samson project video';
 const [newYearOfferOpen,setNewYearOfferOpen]=useState(false);
 const [serviceMenuOpen,setServiceMenuOpen]=useState(false);
 const serviceMenuRef=useRef<HTMLDetailsElement>(null);
@@ -113,7 +119,7 @@ const scrollVideos=(direction:-1|1)=>{
   const distance=(card?.offsetWidth ?? rail.clientWidth*.8)+18;
   rail.scrollBy({left:direction*distance,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 };
-useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflow;document.body.style.overflow='hidden';const onEscape=(event:KeyboardEvent)=>{if(event.key==='Escape')setActiveVideo(null)};window.addEventListener('keydown',onEscape);return()=>{document.body.style.overflow=previous;window.removeEventListener('keydown',onEscape)}},[activeVideo]);return <>
+useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflow,trigger=document.activeElement;document.body.style.overflow='hidden';videoCloseRef.current?.focus();const onEscape=(event:KeyboardEvent)=>{if(event.key==='Escape')setActiveVideo(null);if(event.key==='Tab'){if(event.shiftKey&&document.activeElement===videoCloseRef.current){event.preventDefault();videoWatchRef.current?.focus()}else if(!event.shiftKey&&document.activeElement===videoWatchRef.current){event.preventDefault();videoCloseRef.current?.focus()}}};window.addEventListener('keydown',onEscape);return()=>{document.body.style.overflow=previous;window.removeEventListener('keydown',onEscape);if(trigger instanceof HTMLElement&&trigger.isConnected)trigger.focus()}},[activeVideo]);return <>
 <header className="mockHeader"><a className="mockLogo" href="#home" onClick={closeServicesMenu}><img src="/samson-approved-logo.png" alt="Samson Professional Window Cleaning"/></a><nav id="samson-main-nav" aria-label="Main navigation" className={open?'mockNav open':'mockNav'}><a className="active" href="#home" onClick={closeServicesMenu}>Home</a><details ref={serviceMenuRef} className="esNavGroup" onToggle={event=>setServiceMenuOpen(event.currentTarget.open)} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();if(serviceMenuRef.current)serviceMenuRef.current.open=false;setServiceMenuOpen(false);serviceMenuRef.current?.querySelector('summary')?.focus();}}}><summary>Services<ChevronDown size={15} aria-hidden="true"/></summary><div className="esNavLinks"><div><strong>Window Cleaning</strong><a href="/residential-estimate" onClick={closeServicesMenu}>Residential</a><a href="/storefront-pricing" onClick={closeServicesMenu}>Storefronts</a><a href="/commercial-assessment" onClick={closeServicesMenu}>Commercial / HOA</a></div><div><strong>Exterior Care</strong>{exteriorServiceSlugs.map(slug=><a key={slug} href={'/'+slug} onClick={closeServicesMenu}>{exteriorServices[slug].title}</a>)}</div></div></details><a href="#work" onClick={closeServicesMenu}>Our Work</a><a href="#about" onClick={closeServicesMenu}>About</a></nav><a href="/get-started" className="mockRedBtn mockHeaderCta">Explore Subscriptions <ArrowRight size={18}/></a><button aria-label="Toggle menu" aria-expanded={open} aria-controls="samson-main-nav" className="mockMenu" onClick={()=>{closeServicesMenu();setOpen(!open);}}>{open?<X/>:<Menu/>}</button></header>
 <main id="home">
 <NewYearOffer blocked={open||serviceMenuOpen||Boolean(activeVideo)} onOpenChange={setNewYearOfferOpen}/>
@@ -132,6 +138,25 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
     <div className="mockButtons">
       <a href="/get-started" className="mockRedBtn">Explore Subscriptions <ArrowRight size={19}/></a>
       <a href="/residential-estimate" className="mockOutlineBtn">Free Residential Estimate <ArrowRight size={17}/></a>
+    </div>
+  </div>
+</section>
+<section className="svFeature" aria-labelledby="samson-seasonal-video-title">
+  <div className="svFeatureInner">
+    <div className="svFeatureCopy">
+      <p className="svEyebrow">Featured this season</p>
+      <h2 id="samson-seasonal-video-title">A fresh start.<br/><span>For your whole exterior.</span></h2>
+      <p>Window cleaning, gutter cleaning, pressure washing and soft washing. Explore exterior care for your home or business, with one team to contact.</p>
+      <a className="svServicesLink" href="#services">Explore our services <ArrowRight size={18} aria-hidden="true"/></a>
+    </div>
+    <div className="svFeatureMedia">
+      <button type="button" className="svVideoPreview" onClick={()=>setActiveVideo(seasonalVideo.youtubeId)} aria-label="Play Samson’s seasonal exterior cleaning video">
+        <img src={seasonalThumbnailFailed?seasonalVideo.fallback:seasonalVideo.thumbnail} alt="" loading="lazy" decoding="async" onError={()=>{if(!seasonalThumbnailFailed)setSeasonalThumbnailFailed(true)}}/>
+        <span className="svPreviewShade" aria-hidden="true"/>
+        <span className="svPlayIcon" aria-hidden="true"><Play size={29} fill="currentColor"/></span>
+        <span className="svPlayLabel">Play seasonal video <ArrowRight size={16} aria-hidden="true"/></span>
+      </button>
+      <a className="svYouTubeLink" href={'https://www.youtube.com/watch?v='+seasonalVideo.youtubeId} target="_blank" rel="noopener noreferrer">Watch on YouTube <ArrowRight size={14} aria-hidden="true"/></a>
     </div>
   </div>
 </section>
@@ -168,7 +193,7 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
     </div>
   </div>
 </section>
-{activeVideo&&<div className="mockVideoOverlay" role="presentation" onClick={()=>setActiveVideo(null)}><div className="mockVideoDialog" role="dialog" aria-modal="true" aria-label="Samson window cleaning video" onClick={event=>event.stopPropagation()}><div className="mockVideoDialogTop"><strong>{videos.find(v=>v.youtubeId===activeVideo)?.name ?? 'SAMSON REAL RESULTS'}</strong><button type="button" className="mockVideoClose" onClick={()=>setActiveVideo(null)} aria-label="Close video"><X size={24}/></button></div><div className="mockVideoFrame"><iframe title={(videos.find(v=>v.youtubeId===activeVideo)?.name ?? 'Real Results')+' | Samson Professional Window Cleaning'} src={'https://www.youtube-nocookie.com/embed/'+activeVideo+'?autoplay=1&rel=0'} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/></div><a href={'https://www.youtube.com/watch?v='+activeVideo} target="_blank" rel="noopener noreferrer" className="mockVideoYouTubeLink">Watch on YouTube if playback is unavailable</a></div></div>}
+{activeVideo&&<div className="mockVideoOverlay" role="presentation" onClick={()=>setActiveVideo(null)}><div className="mockVideoDialog" role="dialog" aria-modal="true" aria-labelledby="samson-active-video-title" onClick={event=>event.stopPropagation()}><div className="mockVideoDialogTop"><strong id="samson-active-video-title">{activeVideoTitle}</strong><button ref={videoCloseRef} type="button" className="mockVideoClose" onClick={()=>setActiveVideo(null)} aria-label="Close video"><X size={24}/></button></div><div className="mockVideoFrame"><iframe title={activeVideoTitle+' | Samson Professional Window Cleaning'} src={'https://www.youtube-nocookie.com/embed/'+activeVideo+(activeVideo===seasonalVideo.youtubeId?'?autoplay=0&controls=1&playsinline=1&rel=0':'?autoplay=1&rel=0')} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerPolicy="strict-origin-when-cross-origin" allowFullScreen/></div><a ref={videoWatchRef} href={'https://www.youtube.com/watch?v='+activeVideo} target="_blank" rel="noopener noreferrer" className="mockVideoYouTubeLink">Watch on YouTube if playback is unavailable</a></div></div>}
 <section className="mockReviews" id="reviews" aria-labelledby="samson-reviews-title">
   <div className="mockReviewsHeading">
     <div>
