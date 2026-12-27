@@ -154,9 +154,7 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
         <img src={seasonalThumbnailFailed?seasonalVideo.fallback:seasonalVideo.thumbnail} alt="" loading="lazy" decoding="async" onError={()=>{if(!seasonalThumbnailFailed)setSeasonalThumbnailFailed(true)}}/>
         <span className="svPreviewShade" aria-hidden="true"/>
         <span className="svPlayIcon" aria-hidden="true"><Play size={29} fill="currentColor"/></span>
-        <span className="svPlayLabel">Play seasonal video <ArrowRight size={16} aria-hidden="true"/></span>
       </button>
-      <a className="svYouTubeLink" href={'https://www.youtube.com/watch?v='+seasonalVideo.youtubeId} target="_blank" rel="noopener noreferrer">Watch on YouTube <ArrowRight size={14} aria-hidden="true"/></a>
     </div>
   </div>
 </section>
