@@ -1,0 +1,23 @@
+.nyOfferTrigger{display:flex;align-items:center;justify-content:center;gap:18px;width:100%;min-height:48px;padding:12px 24px;border:0;border-block:1px solid #5d4827;background:#1d1811;color:#fff;text-align:center;font:500 13px/1.4 Inter,Arial,sans-serif}
+.nyOfferTrigger>span:first-child{color:#f0c65c;font-size:10px;font-weight:800;letter-spacing:1.3px}
+.nyOfferTrigger strong{font-weight:700}
+.nyOfferView{display:inline-flex;align-items:center;gap:5px;color:#f0c65c;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+.nyOfferDialog{width:min(960px,calc(100% - 32px));max-width:none;max-height:calc(100dvh - 32px);margin:auto;padding:0;overflow:auto;overscroll-behavior:contain;border:1px solid #a5813d;border-radius:10px;background:#111216;color:#fff;box-shadow:0 24px 100px #0009}
+.nyOfferDialog::backdrop{background:#000b;backdrop-filter:blur(3px)}
+.nyOfferCard{min-width:0}
+.nyOfferCard>header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:15px;padding:14px 18px;background:#111216;border-bottom:1px solid #4d3f2c}
+.nyOfferCard>header p{margin:0 0 3px;color:#f0c65c;font:800 10px/1.4 Inter,Arial,sans-serif;letter-spacing:1.3px}
+.nyOfferCard h2{margin:0;font:800 23px/1.1 'Barlow Condensed',Impact,sans-serif;text-transform:uppercase}
+.nyOfferCard>header button{display:grid;place-items:center;flex-shrink:0;width:44px;height:44px;padding:8px;border:1px solid #645b52;border-radius:50%;background:#25252a;color:#fff}
+.nyOfferCard>img{display:block;width:100%;height:auto}
+.nyOfferDetails{padding:18px 22px 15px}
+.nyOfferDetails>p{margin:0 0 15px;color:#d0cbd0;font:400 13px/1.6 Inter,Arial,sans-serif}
+.nyOfferActions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.nyOfferActions>a{display:flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:12px;border:1px solid #ef232b;border-radius:4px;background:#ef232b;color:#fff;font:800 13px/1.4 Inter,Arial,sans-serif;text-align:center}
+.nyOfferActions>a:last-child{border-color:#8a7a61;background:transparent}
+.nyOfferActions>a:hover{background:#be151f}
+.nyOfferActions>a:last-child:hover{background:#30291f}
+.nyOfferContinue{display:block;min-height:40px;margin:8px auto 0;padding:8px 15px;border:0;background:transparent;color:#d5c9b5;font:500 12px/1.5 Inter,Arial,sans-serif;text-decoration:underline;text-underline-offset:3px}
+.nyOfferTrigger:focus-visible,.nyOfferDialog :is(button,a):focus-visible{outline:3px solid #f0c65c;outline-offset:3px}
+@media(min-width:741px) and (min-height:600px){.nyOfferCard>img{max-height:calc(100dvh - 280px);object-fit:contain;background:#06152b}}
+@media(max-width:600px){.nyOfferTrigger{flex-wrap:wrap;gap:4px 12px;padding:10px 16px}.nyOfferTrigger strong{flex-basis:100%;order:1;font-size:12px}.nyOfferTrigger>span:first-child{font-size:9px}.nyOfferView{font-size:11px}.nyOfferDialog{width:calc(100% - 20px);max-height:calc(100dvh - 20px);border-radius:7px}.nyOfferCard>header{padding:10px 12px}.nyOfferCard h2{font-size:21px}.nyOfferDetails{padding:15px}.nyOfferActions{grid-template-columns:1fr;gap:9px}.nyOfferDetails>p{font-size:12px}}

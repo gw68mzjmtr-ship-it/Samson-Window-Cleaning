@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from 'react';
 import PricingOverview from './PricingOverview';
 import QuickContact from './QuickContact';
+import NewYearOffer from './NewYearOffer';
 import { ExteriorServicesOverview } from './ExteriorServicePage';
 import { exteriorServices, exteriorServiceSlugs } from './exterior-services';
 import { ArrowRight, Check, Menu, X, Play, Gem, ShieldCheck, CalendarDays, ChevronLeft, ChevronRight, ChevronDown, Star } from 'lucide-react';
@@ -62,6 +63,7 @@ const customerReviews=[
 const email=process.env.NEXT_PUBLIC_CONTACT_EMAIL || 'zach@samsonwindowcleaning.com';
 const contact=(subject='Window cleaning service')=>{window.location.href='mailto:'+email+'?subject='+encodeURIComponent('Samson — '+subject)+'&body='+encodeURIComponent('Hello Samson,\n\nI would like to request service.\nProperty address:\nWindow count:\nService frequency:\nPhone:\n')};
 export default function Home(){const [open,setOpen]=useState(false);const [activeVideo,setActiveVideo]=useState<string|null>(null);
+const [newYearOfferOpen,setNewYearOfferOpen]=useState(false);
 const [serviceMenuOpen,setServiceMenuOpen]=useState(false);
 const serviceMenuRef=useRef<HTMLDetailsElement>(null);
 const closeServicesMenu=()=>{if(serviceMenuRef.current)serviceMenuRef.current.open=false;setServiceMenuOpen(false);setOpen(false);};
@@ -114,6 +116,7 @@ const scrollVideos=(direction:-1|1)=>{
 useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflow;document.body.style.overflow='hidden';const onEscape=(event:KeyboardEvent)=>{if(event.key==='Escape')setActiveVideo(null)};window.addEventListener('keydown',onEscape);return()=>{document.body.style.overflow=previous;window.removeEventListener('keydown',onEscape)}},[activeVideo]);return <>
 <header className="mockHeader"><a className="mockLogo" href="#home" onClick={closeServicesMenu}><img src="/samson-approved-logo.png" alt="Samson Professional Window Cleaning"/></a><nav id="samson-main-nav" aria-label="Main navigation" className={open?'mockNav open':'mockNav'}><a className="active" href="#home" onClick={closeServicesMenu}>Home</a><details ref={serviceMenuRef} className="esNavGroup" onToggle={event=>setServiceMenuOpen(event.currentTarget.open)} onKeyDown={event=>{if(event.key==='Escape'){event.preventDefault();event.stopPropagation();if(serviceMenuRef.current)serviceMenuRef.current.open=false;setServiceMenuOpen(false);serviceMenuRef.current?.querySelector('summary')?.focus();}}}><summary>Services<ChevronDown size={15} aria-hidden="true"/></summary><div className="esNavLinks"><div><strong>Window Cleaning</strong><a href="/residential-estimate" onClick={closeServicesMenu}>Residential</a><a href="/storefront-pricing" onClick={closeServicesMenu}>Storefronts</a><a href="/commercial-assessment" onClick={closeServicesMenu}>Commercial / HOA</a></div><div><strong>Exterior Care</strong>{exteriorServiceSlugs.map(slug=><a key={slug} href={'/'+slug} onClick={closeServicesMenu}>{exteriorServices[slug].title}</a>)}</div></div></details><a href="#work" onClick={closeServicesMenu}>Our Work</a><a href="#about" onClick={closeServicesMenu}>About</a></nav><a href="/get-started" className="mockRedBtn mockHeaderCta">Explore Subscriptions <ArrowRight size={18}/></a><button aria-label="Toggle menu" aria-expanded={open} aria-controls="samson-main-nav" className="mockMenu" onClick={()=>{closeServicesMenu();setOpen(!open);}}>{open?<X/>:<Menu/>}</button></header>
 <main id="home">
+<NewYearOffer blocked={open||serviceMenuOpen||Boolean(activeVideo)} onOpenChange={setNewYearOfferOpen}/>
 <section className="mockHero mockHeroPhoto">
   <img className="mockHeroPhotoImage" src="/Professional%20Window%20Cleaner%20at%20Work.png" alt="Samson technician cleaning commercial glass with a water-fed pole" fetchPriority="high" />
   <div className="mockHeroPhotoShade" aria-hidden="true"/>
@@ -222,6 +225,6 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
     <a className="mockBookingOption" href="/commercial-assessment"><h3><span>Commercial &amp; HOA</span><ArrowRight size={19} aria-hidden="true"/></h3><p>Request an assessment for a commercial property or HOA.</p></a>
   </div>
 </section>
-<QuickContact blocked={open||serviceMenuOpen||Boolean(activeVideo)}/>
+<QuickContact blocked={open||serviceMenuOpen||Boolean(activeVideo)||newYearOfferOpen}/>
 </main><footer className="mockFooter"><div className="mockFooterBrand"><img src="/samson-approved-logo.png" alt="Samson Professional Window Cleaning"/></div><div className="esHomeFooterLinks"><a href="https://www.instagram.com/samsoncleans/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.youtube.com/@samsoncleans" target="_blank" rel="noopener noreferrer">YouTube</a><a href="#quick-contact">Contact</a>{exteriorServiceSlugs.map(slug=><a key={slug} href={'/'+slug}>{exteriorServices[slug].title}</a>)}<a href="/checkout">Existing booking</a><a href="/storefront-terms">Existing subscription terms</a><a href="/privacy">Privacy</a></div></footer>
 </>}

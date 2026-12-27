@@ -30,7 +30,7 @@ export default function TextContact({topic,blocked=false}:{topic?:string;blocked
   document.addEventListener('focusin',engaged);
   const timer=window.setInterval(()=>{
    const now=performance.now(),elapsed=Math.min(Math.max(now-last,0),1500);last=now;
-   if(document.visibilityState!=='visible'||!autoAllowed.current)return;
+   if(document.visibilityState!=='visible'||!autoAllowed.current||live.current.blocked)return;
    visibleMs+=elapsed;
    if(visibleMs<30000||live.current.blocked||live.current.open)return;
    const active=document.activeElement;
