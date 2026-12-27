@@ -19,7 +19,7 @@ export default async function GetStartedPage({searchParams}:{searchParams:Promis
    </div>
   </header>
   <main className="gsMain">
-   <div className="gsIntro"><p className="gsEyebrow">CALL US OR START HERE</p><h1>Get a free estimate.</h1><p>{service?'Let’s talk about '+service.label.toLowerCase()+'. ':''}Is it for your home or your business? Choose below to send your request.</p></div>
+   <div className="gsIntro"><p className="gsEyebrow">WORK DIRECTLY WITH ZACH</p><h1>Get a free estimate.</h1><p>{service?'Let’s talk about '+service.label.toLowerCase()+'. ':''}Is it for your home or your business? Choose below to send your request.</p></div>
    <ServiceChoice initialService={service?.slug}/>
   </main>
   <footer className="gsFooter"><span>Samson Professional Window Cleaning</span><Link href="/">Back to Home</Link><Link href="/privacy">Privacy</Link></footer>

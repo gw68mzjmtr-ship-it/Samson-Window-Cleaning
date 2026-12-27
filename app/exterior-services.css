@@ -14,8 +14,8 @@
 .esHero h1 span{display:block;color:#ef2635}
 .esLead{max-width:560px;margin:27px 0;color:#c8c8ce;font-size:16px;line-height:1.8}
 .esHeroPhone,.esScopeLink{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-top:12px;color:#e7bc50;font-size:13px;font-weight:700}
-.esWindowPhoto{align-self:stretch;min-height:380px;overflow:hidden;border:1px solid #494039;border-radius:8px}
-.esWindowPhoto>img{display:block;width:100%;height:100%;min-height:380px;object-fit:cover;object-position:65% center}
+.esServicePhoto{overflow:hidden;aspect-ratio:4/3;border:1px solid #80612d;border-radius:8px;background:#141419}
+.esServicePhoto>img{display:block;width:100%;height:100%;object-fit:cover}
 .esChoiceLabel{margin:0 0 12px;color:#e0dce0;font-size:13px;line-height:1.6;font-weight:700}
 .esPropertyChoices{display:flex;gap:11px;flex-wrap:wrap}
 .esButton{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:13px 15px;border:1px solid #ef2635;border-radius:4px;background:#ef2635;color:#fff;font-size:13px;font-weight:800;line-height:1.5;text-align:center}
@@ -111,4 +111,4 @@
 @media(max-width:430px){.esHeaderInner{width:calc(100% - 28px);gap:10px}.esBrand img{width:155px;height:51px}.esHeader nav{gap:10px}.esHeader nav a:first-child{display:none}.esHeader nav a:last-child{font-size:11px;min-height:44px}.esHero h1{font-size:62px}.esHeroVisual .esArtwork{max-height:260px}.esOverviewGrid .esServiceCard{display:flex}.esCardArtwork{aspect-ratio:2.2;border-right:0;border-bottom:1px solid #352f39}.esCardArtwork .esArtwork{min-height:0}.mockNav .esNavLinks{grid-template-columns:1fr}.esPhone{font-size:12px}.esFooter nav{gap:16px}}
 @media(prefers-reduced-motion:reduce){.esServiceCard,.esNavGroup>summary svg{transition:none}}
 .esServiceHeader nav a.esHeaderPhone{display:inline-flex;white-space:nowrap}
-@media(max-width:650px){.esServiceHeader .esHeaderInner{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding-block:8px}.esServiceHeader .esBrand{grid-column:1;grid-row:1}.esServiceHeader nav{display:contents}.esServiceHeader nav a.esHeaderAll{display:none}.esServiceHeader nav a.esHeaderPhone{display:inline-flex;grid-column:2;grid-row:1;font-size:12px;padding:0;background:none;border:0}.esServiceHeader nav a.esHeaderEstimate{display:flex;grid-column:1/-1;grid-row:2;margin-top:6px;min-height:44px}.esWindowPhoto,.esWindowPhoto>img{min-height:280px}.esWindowPhoto>img{max-height:360px}}
+@media(max-width:650px){.esServiceHeader .esHeaderInner{display:grid;grid-template-columns:1fr auto;gap:0 12px;padding-block:8px}.esServiceHeader .esBrand{grid-column:1;grid-row:1}.esServiceHeader nav{display:contents}.esServiceHeader nav a.esHeaderAll{display:none}.esServiceHeader nav a.esHeaderPhone{display:inline-flex;grid-column:2;grid-row:1;font-size:12px;padding:0;background:none;border:0}.esServiceHeader nav a.esHeaderEstimate{display:flex;grid-column:1/-1;grid-row:2;margin-top:6px;min-height:44px}}

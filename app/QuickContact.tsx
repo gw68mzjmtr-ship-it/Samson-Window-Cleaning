@@ -116,8 +116,8 @@ export default function QuickContact({blocked=false}:{blocked?:boolean}){
 
   return <>
     <section className="qcSection" id="quick-contact" aria-labelledby="qc-section-heading">
-      <div className="qcIntro"><p className="qcEyebrow">A REAL PERSON. A CLEAR NEXT STEP.</p><h2 id="qc-section-heading" tabIndex={-1}>Let’s talk<br/><span>cleaner spaces.</span></h2><p>Have a question or want help choosing a service? Leave your details and Samson will be in touch within 24 hours.</p><a className="qcPhoneLink" href={phoneHref}><Phone size={18} aria-hidden="true"/>980-249-7738</a></div>
-      <div className="qcCard"><h3>Request a call</h3><p className="qcCardIntro">Tell us how to reach you. We’ll take it from there.</p>{contactForm()}</div>
+      <div className="qcIntro"><p className="qcEyebrow">WORK DIRECTLY WITH THE OWNER.</p><h2 id="qc-section-heading" tabIndex={-1}>Let’s talk<br/><span>cleaner spaces.</span></h2><p>Have a question or want help choosing a service? Leave your details and Zach, Samson’s owner, will be in touch within 24 hours.</p><a className="qcPhoneLink" href={phoneHref}><Phone size={18} aria-hidden="true"/>980-249-7738</a></div>
+      <div className="qcCard"><h3>Request a call</h3><p className="qcCardIntro">Leave your number for a call from Zach.</p>{contactForm()}</div>
     </section>
     <TextContact blocked={blocked}/>
   </>;
