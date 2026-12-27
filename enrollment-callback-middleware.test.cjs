@@ -81,18 +81,23 @@ test('quick contact reaches its own validation only on the ready public host wit
  f=fixture();assert.equal((await f.run(request(path,{host:'other.example'}))).status,404);
 });
 
-test('the three exterior service pages are public only on the ready website host',async()=>{
- for(const path of ['/gutter-cleaning','/pressure-washing','/soft-washing']){
+test('service pages and audience hubs are public only on the ready website host',async()=>{
+ const pages=['/window-cleaning','/gutter-cleaning','/pressure-washing','/soft-washing','/residential','/commercial'];
+ for(const path of pages){
   assert.equal(routes.publicSiteRoute(path),true);
   let f=fixture();assert.equal((await f.run(request(path))).status,404);
   f=fixture();assertBasic(await f.run(request(path,{host:ownerHost})));
  }
  publicReady();
- for(const path of ['/gutter-cleaning','/pressure-washing','/soft-washing']){
+ for(const path of pages){
   const f=fixture(),response=await f.run(request(path));assert.equal(response.continued,true);assert.equal(response.headers.get('X-Robots-Tag'),null);
   assert.equal((await fixture().run(request(path,{host:'other.example'}))).status,404);
   assert.equal(routes.publicSiteRoute(path+'/private'),false);
+  assert.equal(routes.publicSiteRoute(path+'.json'),false);
  }
+ process.env.SAMSON_PUBLIC_CHECKOUT_READY='0';
+ for(const path of pages)assert.equal((await fixture().run(request(path))).status,404);
+ publicReady();
  assertBasic(await fixture().run(request('/api/checkout/onsite')));
 });
 

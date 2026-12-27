@@ -1,0 +1,89 @@
+.sdContainer{width:min(1180px,calc(100% - 48px));margin-inline:auto}
+.sdSection{position:relative;scroll-margin-top:110px}
+.sdAnchor{position:absolute;left:0;top:0;scroll-margin-top:110px;pointer-events:none}
+.sdEyebrow{margin:0 0 15px;color:#e5b84b;font:800 11px/1.6 var(--samson-ui-font,Inter,Arial,sans-serif);letter-spacing:1.9px}
+.sdSectionTop{display:flex;align-items:flex-end;justify-content:space-between;gap:38px;margin-bottom:30px}
+.sdSectionTop h2,.sdHubNext h2{margin:0;color:#fff;font:900 clamp(39px,4.3vw,59px)/1.03 var(--samson-display-font,'Barlow Condensed',Impact,sans-serif);text-transform:uppercase;letter-spacing:.1px}
+.sdSectionTop h2 span,.sdHubNext h2 span{color:#ef2635}
+.sdSectionTop>p{max-width:430px;margin:0;color:#c4bdc9;font-size:14px;line-height:1.8}
+.sdCore{padding-block:56px 62px;background:linear-gradient(120deg,#17151b,#0a0b0e 75%);border-block:1px solid #37303c}
+.sdCoreGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:17px}
+.sdCoreCard{min-width:0;display:flex;flex-direction:column;padding:25px 23px 26px;border:1px solid #453641;border-top:2px solid #cba34b;border-radius:7px;background:#17151b;box-shadow:0 12px 28px #0002}
+.sdCoreCardTop{display:flex;align-items:center;justify-content:space-between;gap:15px;margin-bottom:22px}
+.sdServiceIcon{display:grid;place-items:center;width:65px;height:65px;border:1px solid #674b38;border-radius:13px;background:linear-gradient(140deg,#362127,#19171c)}
+.sdServiceIcon svg{width:43px;height:43px;stroke:#f0ece5;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.sdServiceIcon .sdIconAccent{stroke:#e5b84b}
+.sdCardNumber{align-self:flex-start;padding-top:5px;color:#9e8a73;font-size:11px;font-weight:800;letter-spacing:1px}
+.sdCoreCard h3{margin:0;color:#fff;font:800 29px/1.14 var(--samson-display-font,'Barlow Condensed',Impact,sans-serif)}
+.sdCoreCard h3 a:hover{color:#f5cd74}
+.sdCoreCard>p{margin:14px 0 22px;color:#c9c1ce;font-size:13px;line-height:1.8}
+.sdServiceLink{display:inline-flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;margin-top:auto;color:#efc764;font-size:12px;font-weight:800;line-height:1.6}
+.sdServiceLink svg{flex-shrink:0}
+.sdServiceLink:hover{color:#fff2c9}
+.sdAudienceOverview{padding-block:60px 65px;background:#0b0d10}
+.sdAudienceGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:26px}
+.sdAudienceCard{min-width:0;overflow:hidden;border:1px solid #3a323d;border-radius:8px;background:#16151a}
+.sdAudienceImage{display:block;overflow:hidden;aspect-ratio:1.95;background:#25242a}
+.sdAudienceImage img{display:block;width:100%;height:100%;object-fit:cover}
+.sdAudienceCardBody{padding:29px}
+.sdAudienceCardBody .sdEyebrow{margin-bottom:10px}
+.sdAudienceCard h3{margin:0;color:#fff;font:800 36px/1.1 var(--samson-display-font,'Barlow Condensed',Impact,sans-serif)}
+.sdAudienceCard h3 a:hover{color:#efc764}
+.sdAudienceCardBody>p:not(.sdEyebrow){margin:16px 0 19px;color:#c1b9c7;font-size:14px;line-height:1.8}
+.sdAudienceServiceList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 22px;list-style:none;margin:0 0 23px;padding:0}
+.sdAudienceServiceList li{min-width:0;border-bottom:1px solid #40313c}
+.sdAudienceServiceList a{display:flex;align-items:center;justify-content:space-between;gap:9px;min-height:47px;color:#e6dee8;font-size:13px;font-weight:600;line-height:1.5}
+.sdAudienceServiceList a:hover{color:#efc764}
+.sdAudienceServiceList svg{flex-shrink:0;color:#d4ac52}
+.sdButton{display:inline-flex;align-items:center;justify-content:center;gap:11px;min-height:49px;padding:13px 18px;border:1px solid #ef2635;border-radius:4px;background:#ef2635;color:#fff;font:800 13px/1.5 var(--samson-ui-font,Inter,Arial,sans-serif);text-align:center}
+.sdButton svg{flex-shrink:0}
+.sdButton:hover{background:#c71b29;border-color:#c71b29}
+.sdButtonOutline{background:transparent;border-color:#8c788a}
+.sdButtonOutline:hover{background:#29202b;border-color:#e5b84b}
+.sdAudienceCardBody>.sdButton{width:100%}
+.sdHubPage{min-height:100svh;background:#090a0d;color:#fff}
+.sdHubHeader{border-bottom:1px solid #342d37;background:#050607}
+.sdHubHeaderInner{display:flex;align-items:center;justify-content:space-between;gap:25px;min-height:106px}
+.sdHubBrand{flex-shrink:0;display:block;border-radius:3px}
+.sdHubBrand img{display:block;width:230px;height:74px;object-fit:cover;object-position:center}
+.sdHubHeader nav{display:flex;align-items:center;gap:23px;font-size:13px;font-weight:700}
+.sdHubHeader nav a{display:inline-flex;align-items:center;min-height:44px}
+.sdHubHeader nav a[aria-current=page]{color:#efc764}
+.sdHubHeader nav a:hover{color:#f3c0c4}
+.sdHubHeaderActions{display:flex;align-items:center;gap:20px}
+.sdCall{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;color:#e6d8c1;font-size:13px;font-weight:700;line-height:1.5;text-align:center}
+.sdCall svg{flex-shrink:0;color:#e5b84b}
+.sdHubHeaderActions .sdButton{font-size:12px;min-height:46px;padding:11px 15px;white-space:nowrap}
+.sdHubHero{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);align-items:center;gap:50px;padding-block:65px 70px}
+.sdHubHeroCopy{min-width:0}
+.sdHubHero h1{margin:0;color:#fff;font:900 clamp(48px,5.1vw,71px)/1.04 var(--samson-display-font,'Barlow Condensed',Impact,sans-serif);letter-spacing:.2px;text-transform:uppercase}
+.sdHubHero h1 span{display:block;color:#ef2635}
+.sdHubLead{margin:24px 0 15px;color:#c8c1ce;font-size:15px;line-height:1.85}
+.sdServiceArea{margin:0 0 24px;color:#dcccaa;font-size:12px;line-height:1.6;font-weight:700}
+.sdHubHeroActions{display:flex;align-items:stretch;gap:11px;flex-wrap:wrap}
+.sdHeroPhone{display:inline-flex;align-items:center;gap:9px;min-height:44px;margin-top:13px;color:#ddcbae;font-size:13px;font-weight:600;line-height:1.6}
+.sdHeroPhone svg{flex-shrink:0;color:#e5b84b}
+.sdHubHeroImage{position:relative;min-width:0;overflow:hidden;aspect-ratio:1.16;border:1px solid #60433b;border-radius:8px;background:#28252b}
+.sdHubHeroImage img{display:block;width:100%;height:100%;object-fit:cover}
+.sdHubHeroImage>span{position:absolute;left:0;right:0;bottom:0;display:block;padding:40px 23px 21px;background:linear-gradient(transparent,#000b);color:#fff;font-size:13px;font-weight:700;line-height:1.7}
+.sdCommercialOptions{padding-block:57px 63px}
+.sdCommercialOptionsGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.sdCommercialOptionsGrid article{display:flex;flex-direction:column;align-items:flex-start;min-width:0;padding:28px;border:1px solid #433641;border-radius:7px;background:#17151b}
+.sdOptionIcon{color:#e5b84b}
+.sdCommercialOptionsGrid h3{margin:19px 0 12px;font:800 30px/1.15 var(--samson-display-font,'Barlow Condensed',Impact,sans-serif)}
+.sdCommercialOptionsGrid p{margin:0 0 16px;color:#c4bbcb;font-size:14px;line-height:1.8}
+.sdCommercialOptionsGrid .sdServiceLink{width:100%}
+.sdHubNext{padding-block:48px;background:radial-gradient(ellipse at 0 100%,#3a1820,transparent 70%),#151115;border-block:1px solid #58303b}
+.sdHubNextInner{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);align-items:center;gap:50px}
+.sdHubNext p:not(.sdEyebrow){max-width:510px;margin:19px 0 0;color:#cbc1ce;font-size:14px;line-height:1.8}
+.sdHubNextInner>div:last-child{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.sdHubFooter{padding:28px 20px 35px;background:#030506;border-top:1px solid #332c36;text-align:center}
+.sdFooterName{display:inline-flex;align-items:center;min-height:44px;font-size:14px;font-weight:800}
+.sdHubFooter>p{margin:0;color:#c9bbaa;font-size:12px;font-style:italic}
+.sdHubFooter nav{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:0 22px;margin-top:14px;color:#bcb1c4;font-size:12px}
+.sdHubFooter nav a{display:inline-flex;align-items:center;min-height:44px}
+.sdHubPage a:focus-visible,.sdCore a:focus-visible,.sdAudienceOverview a:focus-visible{outline:3px solid #e5b84b;outline-offset:4px;border-radius:3px}
+@media(max-width:1080px){.sdHubHeaderInner{gap:18px}.sdHubBrand img{width:200px;height:65px}.sdHubHeader nav{gap:16px;font-size:12px}.sdHubHeaderActions{gap:13px}.sdHubHeaderActions .sdCall{font-size:12px}.sdCoreGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.sdHubHero{gap:30px}.sdHubHero h1{font-size:59px}}
+@media(max-width:850px){.sdHubHeaderInner{flex-wrap:wrap;gap:0 18px;padding-block:15px}.sdHubHeader nav{order:3;flex-basis:100%;justify-content:center;gap:28px;margin-top:8px;border-top:1px solid #2a222e;padding-top:5px}.sdHubHeaderActions{margin-left:auto}.sdHubHero{grid-template-columns:1fr;gap:29px;padding-block:42px 50px}.sdHubHeroCopy{max-width:710px}.sdHubHero h1{font-size:clamp(47px,7.5vw,65px)}.sdHubHeroImage{width:100%;max-width:710px;aspect-ratio:1.85;justify-self:center}.sdSectionTop{display:block}.sdSectionTop>p{max-width:650px;margin-top:20px}.sdAudienceCardBody{padding:23px}.sdAudienceServiceList{grid-template-columns:1fr}.sdAudienceCard h3{font-size:32px}.sdCommercialOptionsGrid{gap:17px}.sdCommercialOptionsGrid article{padding:24px}.sdHubNextInner{gap:30px}}
+@media(max-width:600px){.sdContainer{width:calc(100% - 36px)}.sdSection,.sdAnchor{scroll-margin-top:100px}.sdCore{padding-block:39px 44px}.sdSectionTop{margin-bottom:24px}.sdSectionTop h2,.sdHubNext h2{font-size:40px}.sdSectionTop>p{font-size:14px}.sdCoreGrid{gap:14px}.sdCoreCard{padding:22px 19px}.sdCoreCard h3{font-size:27px}.sdCoreCardTop{margin-bottom:18px}.sdServiceIcon{width:55px;height:55px}.sdServiceIcon svg{width:37px;height:37px}.sdCoreCard>p{font-size:13px;margin:13px 0 17px}.sdServiceLink{font-size:12px}.sdAudienceOverview{padding-block:40px 44px}.sdAudienceGrid{grid-template-columns:1fr;gap:22px}.sdAudienceImage{aspect-ratio:1.9}.sdAudienceServiceList{grid-template-columns:repeat(2,minmax(0,1fr));gap:0 18px}.sdAudienceServiceList a{font-size:12px}.sdHubHeaderInner{display:grid;grid-template-columns:1fr;justify-items:center;padding-block:13px;gap:11px}.sdHubBrand img{width:205px;height:65px}.sdHubHeaderActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin:0}.sdHubHeaderActions .sdCall{font-size:12px;border:1px solid #6b5350;border-radius:4px;padding:9px}.sdHubHeaderActions .sdButton{min-height:46px;font-size:12px}.sdHubHeader nav{order:3;width:100%;margin:0;padding-top:7px;gap:29px;font-size:13px}.sdHubHero{padding-block:33px 40px}.sdHubHero h1{font-size:clamp(43px,10.8vw,62px)}.sdHubLead{margin-top:21px;font-size:14px}.sdHubHeroActions{display:grid;grid-template-columns:1fr;gap:10px}.sdHeroPhone{font-size:12px}.sdHubHeroImage{aspect-ratio:1.5}.sdHubHeroImage>span{padding:35px 18px 16px;font-size:12px}.sdCommercialOptions{padding-block:40px 44px}.sdCommercialOptionsGrid{grid-template-columns:1fr;gap:17px}.sdCommercialOptionsGrid h3{font-size:28px}.sdHubNext{padding-block:38px}.sdHubNextInner{grid-template-columns:1fr;gap:27px}.sdHubFooter nav{gap:0 20px}}
+@media(max-width:420px){.sdCoreGrid{grid-template-columns:1fr}.sdCoreCard{padding:25px}.sdCoreCardTop{margin-bottom:19px}.sdCoreCard h3{font-size:30px}.sdCoreCard>p{font-size:14px}.sdAudienceServiceList{grid-template-columns:1fr}.sdAudienceServiceList a{font-size:13px}.sdHubHeaderActions{gap:8px}.sdHubHeaderActions .sdCall{font-size:11px;gap:6px}.sdHubHeaderActions .sdButton{font-size:11px;padding-inline:10px}.sdHubHero h1{font-size:44px}.sdHubHeroImage{aspect-ratio:1.35}}

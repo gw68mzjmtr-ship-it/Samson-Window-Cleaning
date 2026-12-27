@@ -1,39 +1,15 @@
-'use client';
+import Link from 'next/link';
+import {ArrowRight} from 'lucide-react';
+import {exteriorEstimateService,type ExteriorEstimateServiceSlug} from '../estimate-services';
 
-import {useId,useState} from 'react';
-import {useRouter} from 'next/navigation';
-
-const destinations={residential:'/residential-estimate',storefront:'/storefront-pricing',commercial:'/commercial-assessment'} as const;
-type Service=keyof typeof destinations;
-const services:readonly {id:Service;name:string;image:string;tag:string;description:string}[]=[
- {id:'residential',name:'Residential Home',image:'/Residential%20Homes.png',tag:'FREE ESTIMATE',description:'One-time window cleaning for your home. Share your property details for a free estimate.'},
- {id:'storefront',name:'Storefront',image:'/Storefront%20for%20exterior%20window%20cleanng%20section.png',tag:'RECURRING CLEANING PLANS',description:'Regular exterior window cleaning for shops, restaurants and small businesses. Choose the plan that fits.'},
- {id:'commercial',name:'Large Commercial / HOA',image:'/Commercial%20Properties.png',tag:'PROJECT ASSESSMENT',description:'Larger properties, shared facilities and HOA common areas. Request an assessment for a proposal.'},
-];
-
-export default function ServiceChoice(){
- const router=useRouter(),groupId=useId();
- const [selected,setSelected]=useState<Service|null>(null);
- function next(){if(selected)router.push(destinations[selected])}
- return <section className="gsChoice" aria-label="Choose your window cleaning service">
-  <fieldset className="gsFieldset" aria-describedby={groupId+'-hint'}>
-   <legend className="gsSrOnly">Select your property type</legend>
-   <div className="gsGrid">
-    {services.map(service=>{
-     const inputId=groupId+'-'+service.id;
-     return <div className="gsOption" key={service.id}>
-      <input className="gsRadio" id={inputId} name={groupId} type="radio" value={service.id} checked={selected===service.id} onChange={()=>setSelected(service.id)} aria-labelledby={inputId+'-title'} aria-describedby={inputId+'-description'}/>
-      <label className="gsCard" htmlFor={inputId} data-selected={selected===service.id}>
-       <span className="gsImage"><img src={service.image} alt="" loading="lazy"/></span>
-       <span className="gsCardBody"><span className="gsCardTag">{service.tag}</span><span className="gsCardTitle" id={inputId+'-title'}>{service.name}</span><span className="gsCardDescription" id={inputId+'-description'}>{service.description}</span></span>
-      </label>
-     </div>;
-    })}
-   </div>
-  </fieldset>
-  <div className="gsContinue">
-   <p id={groupId+'-hint'}>Select one option, then continue.</p>
-   <button className="gsNext" type="button" disabled={!selected} onClick={next}>Next <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none"><path d="M4 12h15m-6-6 6 6-6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/></svg></button>
+export default function ServiceChoice({initialService}:{initialService?:ExteriorEstimateServiceSlug}){
+ const service=exteriorEstimateService(initialService);
+ const query=service?'?service='+service.slug:'';
+ return <section className="gsChoice" aria-label="Choose your free estimate">
+  <div className="gsGrid">
+   <Link className="gsCard" href={'/residential-estimate'+query}><span className="gsImage"><img src="/Residential%20Homes.png" alt="" loading="lazy"/></span><span className="gsCardBody"><span className="gsCardTag">FOR YOUR HOME</span><span className="gsCardTitle">Residential estimate</span><span className="gsCardDescription">{service?service.label+' for your home.':'Window cleaning, gutter cleaning, pressure washing and soft washing for your home.'} Tell us what you need. Samson will follow up within 24 hours.</span><span className="gsCardAction">Get my free estimate <ArrowRight size={18} aria-hidden="true"/></span></span></Link>
+   <Link className="gsCard" href={'/commercial-assessment'+query}><span className="gsImage"><img src="/Commercial%20Properties.png" alt="" loading="lazy"/></span><span className="gsCardBody"><span className="gsCardTag">FOR BUSINESSES &amp; HOA PROPERTIES</span><span className="gsCardTitle">Commercial estimate</span><span className="gsCardDescription">{service?service.label+' for your property.':'Window cleaning, gutter cleaning, pressure washing and soft washing for your business or HOA.'} Share your property details for a free review.</span><span className="gsCardAction">Get my free estimate <ArrowRight size={18} aria-hidden="true"/></span></span></Link>
   </div>
+  <p className="gsStorefrontNote">Looking for regular storefront window cleaning? <Link href="/storefront-pricing">Explore storefront subscriptions.</Link></p>
  </section>;
 }

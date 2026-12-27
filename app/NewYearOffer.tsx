@@ -10,7 +10,7 @@ const offers={
  residential:{sessionKey:'samson-new-year-residential-offer-2026-12-v1',id:'samson-new-year-residential-offer',headingId:'ny-residential-offer-heading',descriptionId:'ny-residential-offer-description',title:'Residential window cleaning',label:'residential',asset:'/samson-new-year-residential-coupon.png',description:'Mention this offer in your free estimate request. Samson will confirm your price before you book your one-time cleaning.'},
 } as const;
 
-export default function NewYearOffer({audience='commercial',blocked=false,onOpenChange}:{audience?:keyof typeof offers;blocked?:boolean;onOpenChange?:(open:boolean)=>void}){
+export default function NewYearOffer({audience='commercial',blocked=false,onOpenChange,residentialEstimateHref}:{audience?:keyof typeof offers;blocked?:boolean;onOpenChange?:(open:boolean)=>void;residentialEstimateHref?:'/residential-estimate'}){
  const offer=offers[audience],sessionKey=offer.sessionKey;
  const dialog=useRef<HTMLDialogElement>(null);
  const trigger=useRef<HTMLButtonElement>(null);
@@ -76,7 +76,7 @@ export default function NewYearOffer({audience='commercial',blocked=false,onOpen
    <article className="nyOfferCard">
     <header><div><p>NEW YEAR SPECIAL</p><h2 id={offer.headingId}>{offer.title}</h2></div><button type="button" onClick={()=>dialog.current?.close()} aria-label="Close New Year offer" autoFocus><X size={23} aria-hidden="true"/></button></header>
     <Image src={offer.asset} alt={'Samson New Year special: 10% off '+offer.label+' window cleaning. A Samson technician in a black polo and khaki pants uses a water-fed pole.'} width={1672} height={941} unoptimized loading="eager" onLoad={()=>setReady(true)}/>
-    <div className="nyOfferDetails"><p id={offer.descriptionId}>{offer.description}</p><div className={audience==='residential'?'nyOfferActions nyOfferActionsSingle':'nyOfferActions'}>{audience==='residential'?<a href="#residential-estimate-request" onClick={event=>{event.preventDefault();estimateRequested.current=true;dialog.current?.close()}}>Request my free estimate <ArrowRight size={18} aria-hidden="true"/></a>:<><a href="/storefront-pricing">Storefront subscriptions <ArrowRight size={18} aria-hidden="true"/></a><a href="/commercial-assessment">Commercial &amp; HOA estimate <ArrowRight size={18} aria-hidden="true"/></a></>}</div><button className="nyOfferContinue" type="button" onClick={()=>dialog.current?.close()}>Continue browsing</button></div>
+    <div className="nyOfferDetails"><p id={offer.descriptionId}>{offer.description}</p><div className={audience==='residential'?'nyOfferActions nyOfferActionsSingle':'nyOfferActions'}>{audience==='residential'?<a href={residentialEstimateHref||'#residential-estimate-request'} onClick={event=>{if(residentialEstimateHref)return;event.preventDefault();estimateRequested.current=true;dialog.current?.close()}}>Request my free estimate <ArrowRight size={18} aria-hidden="true"/></a>:<><a href="/storefront-pricing">Storefront subscriptions <ArrowRight size={18} aria-hidden="true"/></a><a href="/commercial-assessment">Commercial &amp; HOA estimate <ArrowRight size={18} aria-hidden="true"/></a></>}</div><button className="nyOfferContinue" type="button" onClick={()=>dialog.current?.close()}>Continue browsing</button></div>
    </article>
   </dialog>
  </>;
