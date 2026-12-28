@@ -10,7 +10,7 @@ export const coreServices=[
  },
  {
   slug:'gutter-cleaning',title:'Gutter Cleaning',
-  photo:{src:'/images/services/gutter-cleaning.jpg',alt:'Gutter cleaning from a ladder beside a home',width:1200,height:900,position:'35% 45%'},
+  photo:{src:'/images/services/gutter-cleaning-v2.jpg',alt:'Gutter cleaning at a gray two-story home with a raised deck',width:1200,height:900,position:'43% 40%'},
   summary:'Clear leaves and debris from your gutters. Get an estimate that accounts for your property and access.',
   audienceSummaries:{residential:'Clear leaves and debris from the gutters around your home.',commercial:'Gutter cleaning for your building, with scope and access confirmed in your estimate.'},
  },
