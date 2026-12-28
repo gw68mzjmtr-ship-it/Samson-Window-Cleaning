@@ -28,3 +28,5 @@
 @media(max-width:700px){.gsHeaderInner,.gsMain{width:calc(100% - 32px)}.gsHeaderInner{min-height:82px;gap:12px}.gsBrand img{width:155px;height:48px}.gsBack{font-size:14px}.gsMain{padding:34px 0 40px}.gsIntro h1{font-size:clamp(38px,10vw,54px)}.gsIntro>p:last-child{font-size:14px}.gsGrid{grid-template-columns:1fr;gap:20px}.gsImage{aspect-ratio:2.1}.gsCardBody{padding:21px}.gsCardTitle{font-size:31px}.gsFooter{padding:16px;gap:0 20px;font-size:11px}}
 @media(max-width:380px){.gsBrand img{width:130px;height:44px}.gsBack{font-size:13px}}
 @media(prefers-reduced-motion:reduce){.gsCard{transition:none}}
+.gsPhoneContact{flex-shrink:0}
+@media(max-width:360px){.gsHeaderInner{gap:8px}.gsBrand img{width:120px}}

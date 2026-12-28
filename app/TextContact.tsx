@@ -1,8 +1,9 @@
 'use client';
 
 import {useEffect,useRef,useState} from 'react';
-import {MessageCircle,ArrowUpRight,Copy,Phone,X} from 'lucide-react';
-import {maxTextMessageLength,samsonDisplayNumber,samsonTextNumber,textMessageLink} from './text-message';
+import {MessageCircle,ArrowUpRight,Copy,X} from 'lucide-react';
+import {maxTextMessageLength,samsonDisplayNumber,textMessageLink} from './text-message';
+import PhoneContact from './PhoneContact';
 import './text-contact.css';
 
 const promptKey='samson-text-prompt-2026-12-24-v1';
@@ -63,11 +64,12 @@ export default function TextContact({topic,blocked=false}:{topic?:string;blocked
 
  return <div className="tcWidget" hidden={blocked}>
   {open&&<aside id="samson-text-panel" className="tcPanel" aria-labelledby="samson-text-heading">
-   <header><img className="tcBrandLogo" src="/samson-approved-logo.png" alt="Samson Professional Window Cleaning"/><div><strong>SAMSON</strong><span>Work directly with the owner.</span></div><button type="button" className="tcClose" aria-label="Close text box" onClick={close}><X size={19}/></button></header>
+   <header><img className="tcBrandLogo" src="/samson-approved-logo.png" alt="Samson Professional Window Cleaning"/><div><strong>SAMSON</strong><span>Work directly with Samson</span></div><button type="button" className="tcClose" aria-label="Close text box" onClick={close}><X size={19}/></button></header>
    <div className="tcBody"><p className="tcGreeting">Have a question for Samson?</p><h2 id="samson-text-heading" ref={heading} tabIndex={-1}>Text Samson directly</h2><p className="tcExplain">On supported devices, your message opens in your texting app. Review it and tap Send there.</p>
     <label htmlFor="samson-text-message">Your message<textarea id="samson-text-message" rows={3} maxLength={maxTextMessageLength} value={message} onChange={event=>{remember();setMessage(event.target.value);setNotice('')}} placeholder="What would you like cleaned?"/></label>
     <a className="tcSend" href={textMessageLink(message)} onClick={()=>{remember();setNotice('Your texting app should open. Review the message and tap Send there. If the message is missing, use Copy message below.')}}>Open text app <ArrowUpRight size={17}/></a>
-    <div className="tcAlternatives"><button type="button" onClick={()=>void copy()}><Copy size={14}/>Copy message</button><a href={'tel:'+samsonTextNumber}><Phone size={14}/>{samsonDisplayNumber}</a></div>
+    <div className="tcAlternatives"><button type="button" onClick={()=>void copy()}><Copy size={14}/>Copy message</button></div>
+    <PhoneContact className="tcDirectContact" compact/>
     <p className="tcNotice" role="status" aria-live="polite">{notice}</p>
     <a className="tcCallback" href="/#quick-contact" onClick={()=>{remember();setOpen(false)}}>Prefer a call? Request a callback</a>
     <p className="tcPrivacy">Your draft stays on this page until you open your texting app or copy it. <a href="/privacy">Privacy</a></p>

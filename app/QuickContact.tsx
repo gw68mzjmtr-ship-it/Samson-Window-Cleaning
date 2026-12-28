@@ -4,13 +4,13 @@ import { FormEvent, useEffect, useRef, useState } from 'react';
 import { Phone } from 'lucide-react';
 import { callbackConsentText, callbackConsentVersion, maxCallbackJsonBytes, prepareCallbackRequest } from './checkout/callback-model';
 import TextContact from './TextContact';
+import PhoneContact from './PhoneContact';
 import './quick-contact.css';
 
 type Draft={name:string;email:string;phone:string;message:string};
 type Phase='idle'|'sending'|'uncertain'|'received';
 const emptyDraft:Draft={name:'',email:'',phone:'',message:''};
-const phoneHref='tel:+19802497738';
-const retryMessage='We couldn’t confirm receipt. Retry the same request, or call us at 980-249-7738.';
+const retryMessage='We couldn’t confirm receipt. Retry the same request, or call or text Samson at 980-249-7738.';
 
 export default function QuickContact({blocked=false}:{blocked?:boolean}){
   const [draft,setDraft]=useState<Draft>(emptyDraft);
@@ -64,7 +64,7 @@ export default function QuickContact({blocked=false}:{blocked?:boolean}){
       if(!form.reportValidity())return;
       let key:string;
       try{key=crypto.randomUUID();}
-      catch{setError('Your browser couldn’t prepare the request. Please call 980-249-7738.');return;}
+      catch{setError('Your browser couldn’t prepare the request. Please call or text Samson at 980-249-7738.');return;}
       try{
         const payload={requestKey:key,name:draft.name.trim(),email:draft.email.trim(),phone:draft.phone.trim(),message:draft.message.trim(),source:'footer',website,consentVersion:callbackConsentVersion};
         prepareCallbackRequest(payload);
@@ -94,7 +94,7 @@ export default function QuickContact({blocked=false}:{blocked?:boolean}){
   function contactForm(){
     const prefix='qc-footer';
     if(phase==='received')return <div className="qcSuccess" role="status" aria-live="polite" tabIndex={-1} ref={footerSuccess}><strong>Thank you. We received your request.</strong><p>Samson will contact you within 24 hours to talk about your cleaning request.</p></div>;
-    if(availability!=='available')return <div className="qcFallback" role="status"><p>{error|| (availability==='checking'?'Checking the callback form…':'The callback form is temporarily unavailable. You can reach Samson directly by phone.')}</p><a className="qcButton" href={phoneHref}><Phone size={18} aria-hidden="true"/>Call 980-249-7738</a>{availability==='unavailable'&&<button type="button" className="qcTextButton" onClick={()=>setAvailabilityCheck(value=>value+1)}>Try the callback form again</button>}</div>;
+    if(availability!=='available')return <div className="qcFallback" role="status"><p>{error|| (availability==='checking'?'Checking the callback form…':'The callback form is temporarily unavailable. You can call or text Samson directly.')}</p><PhoneContact/>{availability==='unavailable'&&<button type="button" className="qcTextButton" onClick={()=>setAvailabilityCheck(value=>value+1)}>Try the callback form again</button>}</div>;
     const locked=phase==='sending'||phase==='uncertain';
     return <form className="qcForm" onSubmit={event=>void submit(event)}>
       <fieldset disabled={locked}>
@@ -116,7 +116,7 @@ export default function QuickContact({blocked=false}:{blocked?:boolean}){
 
   return <>
     <section className="qcSection" id="quick-contact" aria-labelledby="qc-section-heading">
-      <div className="qcIntro"><p className="qcEyebrow">WORK DIRECTLY WITH THE OWNER.</p><h2 id="qc-section-heading" tabIndex={-1}>Let’s talk<br/><span>cleaner spaces.</span></h2><p>I’m Zach “Samson” Hulce. Have a question or need help choosing a service? Leave your details and I’ll be in touch within 24 hours.</p><a className="qcPhoneLink" href={phoneHref}><Phone size={18} aria-hidden="true"/>980-249-7738</a></div>
+      <div className="qcIntro"><p className="qcEyebrow">Work directly with Samson</p><h2 id="qc-section-heading" tabIndex={-1}>Let’s talk<br/><span>cleaner spaces.</span></h2><p>I’m Zach “Samson” Hulce. Have a question or need help choosing a service? Leave your details and I’ll be in touch within 24 hours.</p><PhoneContact/></div>
       <div className="qcCard"><h3>Request a call</h3><p className="qcCardIntro">Leave your number for a call from me.</p>{contactForm()}</div>
     </section>
     <TextContact blocked={blocked}/>

@@ -1,0 +1,13 @@
+.samsonPhoneContact{display:inline-flex;flex-direction:column;align-items:flex-start;justify-content:center;max-width:100%;color:inherit;font-family:var(--samson-ui-font,Inter,Arial,sans-serif);text-align:left;vertical-align:middle}
+.samsonPhoneContact .samsonPhoneLabel{display:block;color:inherit;font-size:12px;font-weight:600;line-height:1.4;letter-spacing:0;text-transform:none}
+.samsonPhoneContact .samsonPhoneActions{display:flex;align-items:center;flex-wrap:wrap;gap:0 12px;max-width:100%}
+.samsonPhoneContact .samsonPhoneActions>a{display:inline-flex;align-items:center;justify-content:flex-start;gap:6px;min-height:44px;padding:0;border:0;background:transparent;color:inherit;font-size:16px;font-weight:800;line-height:1.4;letter-spacing:0;text-decoration:none;text-transform:none;white-space:nowrap}
+.samsonPhoneContact .samsonPhoneActions>a.samsonPhoneText{min-width:44px;justify-content:center;font-size:13px;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.samsonPhoneContact .samsonPhoneActions>a:hover{color:#e7bc50}
+.samsonPhoneContact .samsonPhoneActions>a:focus-visible{outline:3px solid #e7bc50;outline-offset:3px;border-radius:3px}
+.samsonPhoneContact svg{flex-shrink:0;color:#e7bc50}
+.samsonPhoneContact.samsonPhoneCompact .samsonPhoneLabel{font-size:10px}
+.samsonPhoneContact.samsonPhoneCompact .samsonPhoneActions{gap:0 6px}
+.samsonPhoneContact.samsonPhoneCompact .samsonPhoneActions>a{font-size:13px}
+.samsonPhoneContact.samsonPhoneCompact .samsonPhoneActions>a.samsonPhoneText{font-size:11px}
+.samsonPhoneContact.samsonPhoneCompact .samsonPhoneText svg{display:none}

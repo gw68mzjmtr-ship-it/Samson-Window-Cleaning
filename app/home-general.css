@@ -66,3 +66,12 @@
 @media(max-width:480px){.hgHeader.mockHeader{padding-inline:18px}.hgHeader.mockHeader .mockLogo,.hgHeader.mockHeader .mockLogo img{width:190px;height:62px}.hgHeaderActions{gap:8px}.hgPhone{gap:6px;font-size:14px}.hgPhone svg{width:16px;height:16px}.hgHeader .hgEstimate{gap:6px;padding:11px 9px;font-size:14px;line-height:1.25}.hgHeader .hgEstimate svg{width:15px;height:15px;flex-shrink:0}.hgHero.mockHeroPhoto .mockHeroContent h1{font-size:clamp(43px,11.4vw,55px)}.hgHero.mockHeroPhoto .mockHeroContent>p:not(.mockEyebrow){max-width:100%;font-size:14px;line-height:1.65}.hgHero.mockHeroPhoto .mockButtons{width:100%;gap:10px}.hgHero.mockHeroPhoto .mockButtons>a{width:100%;min-width:0;min-height:49px;font-size:16px}.hgClosing{padding:38px 18px}.hgClosing h2{font-size:42px}.hgClosing>div>p:not(.mockEyebrow){font-size:14px}.hgClosingActions>.mockRedBtn{width:100%}.hgAudienceShortcuts{grid-template-columns:1fr}.hgFooter.mockFooter{padding-inline:18px}}
 @media(prefers-reduced-motion:reduce){.hgAudienceMenu>summary svg{transition:none}}
 @media(max-width:380px){.hgPhone{font-size:13px;gap:5px}}
+.hgHeaderContact{flex-shrink:0}
+.hgHeroContact{padding:8px 17px 3px;border:1px solid #aaa2a5;border-radius:4px;background:#0004}
+.hgHero.mockHeroPhoto .hgHeroContact .samsonPhoneActions>a{width:auto;min-width:0;flex:none}
+.hgHero.mockHeroPhoto .hgHeroContact .samsonPhoneActions>a.samsonPhoneText{min-width:44px}
+.hgClosingContact .samsonPhoneActions>a.samsonPhoneCall{font-size:20px}
+.hgFooterContact>.samsonPhoneContact{align-items:flex-end}
+@media(max-width:1150px){.hgHeaderActions{grid-template-columns:minmax(150px,1fr) minmax(0,1.2fr)}}
+@media(max-width:800px){.hgFooterContact>.samsonPhoneContact{align-items:flex-start}.hgClosingContact{align-self:flex-start}}
+@media(max-width:480px){.hgHeaderActions{grid-template-columns:minmax(150px,1fr) minmax(0,1fr)}.hgHeroContact{width:100%;padding:10px 17px 4px}.hgHeroContact .samsonPhoneActions{justify-content:space-between;width:100%}}

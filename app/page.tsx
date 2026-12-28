@@ -1,10 +1,11 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import QuickContact from './QuickContact';
+import PhoneContact from './PhoneContact';
 import { CoreServicesOverview, AudienceServicesOverview } from './ServiceDirectory';
 import './seasonal-video.css';
 import './home-general.css';
-import { ArrowRight, Check, Menu, X, Play, Phone, Gem, ShieldCheck, ChevronLeft, ChevronRight, ChevronDown, Star } from 'lucide-react';
+import { ArrowRight, Check, Menu, X, Play, Gem, ShieldCheck, ChevronLeft, ChevronRight, ChevronDown, Star } from 'lucide-react';
 
 const homeServiceLinks=[{slug:'window-cleaning',title:'Window Cleaning'},{slug:'gutter-cleaning',title:'Gutter Cleaning'},{slug:'pressure-washing',title:'Pressure Washing'},{slug:'soft-washing',title:'Soft Washing'}] as const;
 const videos: {name:string;img:string;youtubeId?:string}[]=[{name:'CARMEL COUNTRY CLUB',img:'/1021%20(2)-Cover.jpg',youtubeId:'g4onoyqjLv4'},{name:'$14 MILLION MANSION',img:'/Mansion%20POV%20Slattery-Cover.jpg',youtubeId:'W3kXIDsKGtc'},{name:'COMMERCIAL STOREFRONT',img:'/Commercial%20Store%20Front-Cover.jpg',youtubeId:'avdkKhzj1qs'},{name:'$4.7 MILLION HOME — INTERIOR DETAIL',img:'/4.7%20Million%20Dollar%20Home%20Cover.jpg',youtubeId:'9yBsoffK3Nw'},{name:'$4.5 MILLION HOME',img:'/%244.5%20Million%20Home-Cover.jpg',youtubeId:'MAMio9fC26c'},{name:'$3.4 MILLION HOME',img:'/%243.4%20Million%20Home-Cover.jpg',youtubeId:'ugxOxgmcm3g'},{name:'$2.8 MILLION HOME',img:'/%242.8%20Million%20Home-Cover.jpg',youtubeId:'ZJkllNbgvAc'},{name:'$2.5 MILLION HOME',img:'/%242.5%20Million%20Dollar%20Home-Cover.jpg',youtubeId:'bQy_nXQYnSo'},{name:'$1.7 MILLION HOME',img:'/%241.7%20Million%20Home-Cover.jpg',youtubeId:'k2gaQRM7In4'},{name:'$1.5 MILLION HOME',img:'/%241.5%20Million%20Dollar%20Home-Cover.jpg',youtubeId:'yaf29e2TusM'},{name:'$1.3 MILLION HOME',img:'/%241.3%20Million%20Home-Cover.jpg',youtubeId:'YzOJTUiOkQ4'},{name:'$1 MILLION HOME',img:'/%241%20Million%20Home-Cover.jpg',youtubeId:'QWvdpQKI2dk'}];
@@ -133,7 +134,7 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
     </details>)}
     <a href="#work" onClick={closeServicesMenu}>Our Work</a><a href="#about" onClick={closeServicesMenu}>About</a>
   </nav>
-  <div className="hgHeaderActions"><a className="hgPhone" href="tel:+19802497738" aria-label="Call Samson at 980-249-7738"><Phone size={17} aria-hidden="true"/><span>980-249-7738</span></a><a href="/get-started" className="mockRedBtn hgEstimate">Get a Free Estimate <ArrowRight size={16} aria-hidden="true"/></a></div>
+  <div className="hgHeaderActions"><PhoneContact className="hgHeaderContact" compact/><a href="/get-started" className="mockRedBtn hgEstimate">Get a Free Estimate <ArrowRight size={16} aria-hidden="true"/></a></div>
   <button ref={navigationToggleRef} type="button" aria-label={open?'Close navigation menu':'Open navigation menu'} aria-expanded={open} aria-controls="samson-main-nav" className="mockMenu hgMenu" onClick={()=>{const nextOpen=!open;closeServicesMenu();setOpen(nextOpen);if(nextOpen)requestAnimationFrame(()=>document.getElementById('samson-main-nav')?.querySelector<HTMLAnchorElement>('a')?.focus());}}>{open?<X/>:<Menu/>}</button>
 </header>
 <main id="home">
@@ -143,7 +144,7 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
   <div className="mockHeroContent">
     <p className="mockEyebrow white">Residential · Commercial · HOA</p>
     <h1>Window &amp; Exterior<br/><em>Cleaning.</em></h1>
-    <p>I’m Zach “Samson” Hulce, Charlotte’s residential exterior cleaning expert. I provide window cleaning, gutter cleaning, pressure washing and soft washing for homes, businesses and HOA properties in Charlotte, Concord and Lake Norman. You work directly with me.</p>
+    <p>I’m Zach “Samson” Hulce, Charlotte’s residential exterior cleaning expert. I provide window cleaning, gutter cleaning, pressure washing and soft washing for homes, businesses and HOA properties in Charlotte, Concord and Lake Norman. Work directly with Samson.</p>
     <div className="mockTrust">
       <span><ShieldCheck/>15 Years<br/>In Business</span>
       <span><Gem/>Owner-Operated<br/>Personal Service</span>
@@ -151,7 +152,7 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
     </div>
     <div className="mockButtons">
       <a href="/get-started" className="mockRedBtn">Get a Free Estimate <ArrowRight size={19} aria-hidden="true"/></a>
-      <a href="tel:+19802497738" className="mockOutlineBtn"><Phone size={17} aria-hidden="true"/>980-249-7738</a>
+      <PhoneContact className="hgHeroContact"/>
     </div>
   </div>
 </section>
@@ -178,7 +179,7 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
   <div className="mockFleetCopy">
     <p className="mockEyebrow">Owner-operated. Ready for the job.</p>
     <h2 id="samson-fleet-heading">BUILT FOR <span>THE JOB.</span></h2>
-    <p>I bring the equipment and hands-on care your home, storefront or commercial property needs. From the estimate to the cleaning, you work directly with me.</p>
+    <p>I bring the equipment and hands-on care your home, storefront or commercial property needs. From the estimate to the cleaning, you work directly with Samson.</p>
     
     <a href="#work" className="mockFleetLink">See Our Work <ArrowRight size={17}/></a>
   </div>
@@ -236,7 +237,7 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
     <p className="mockEyebrow">About Samson</p>
     <h2 id="samson-about-heading">THE SAMSON <span>STANDARD.</span></h2>
     <div className="mockAboutExperience" aria-label="15 years in business"><strong>15</strong><span>YEARS IN<br/>BUSINESS</span></div>
-    <p className="mockAboutIntro">I’m on every job. I do the work myself. You work directly with me.</p>
+    <p className="mockAboutIntro">I’m on every job. I do the work myself. Work directly with Samson.</p>
     <p>For 15 years, I’ve built Samson Professional Window Cleaning on dependable service, attention to detail and professional results.</p>
     <p>I’ll review your property’s needs, confirm the estimate and personally lead your window cleaning, gutter cleaning, pressure washing or soft washing.</p>
     <p>Any extra crew members I bring are background checked and complete my in-house Samson-certified training before assisting me.</p>
@@ -254,14 +255,14 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
   <div className="hgOwnerBenefits" aria-label="Working directly with the owner">
     <article><h3>Direct communication</h3><p>I review your estimate, personally work on your property and follow up with you.</p></article>
     <article><h3>Owner-performed work</h3><p>I lead and work on every job. When needed, trained, background-checked crew members assist me.</p></article>
-    <article><h3>Personal accountability</h3><p>You work directly with me for questions and follow-up. I’m responsible for your cleaning and the details we agreed on.</p></article>
+    <article><h3>Personal accountability</h3><p>You work directly with Samson for questions and follow-up. I’m responsible for your cleaning and the details we agreed on.</p></article>
   </div>
-  <div className="hgOwnerGuarantee"><h3>My workmanship guarantee</h3><p>“If I miss an area during your cleaning, I’ll return to correct it at no extra cost.”</p><span>— Zach, owner-operator</span></div>
+  <div className="hgOwnerGuarantee"><h3>My workmanship guarantee</h3><p>“If I miss an area during your cleaning, I’ll return to correct it at no extra cost.”</p><span>— Samson, owner-operator</span></div>
 </section>
 <section className="hgClosing" id="contact" aria-labelledby="book-service-heading">
   <div><p className="mockEyebrow">Start with a free estimate</p><h2 id="book-service-heading">Let’s care for<br/><span>your property.</span></h2><p>Tell me what needs cleaning. I’ll review your request, confirm the scope and price, and arrange service directly with you.</p></div>
-  <div className="hgClosingActions"><a className="mockRedBtn" href="/get-started">Get a Free Estimate <ArrowRight size={18} aria-hidden="true"/></a><a className="hgClosingPhone" href="tel:+19802497738"><Phone size={20} aria-hidden="true"/>980-249-7738</a><div className="hgAudienceShortcuts"><a href="/residential">Residential services</a><a href="/commercial">Commercial &amp; HOA services</a><a href="/storefront-pricing">Storefront window plans</a></div></div>
+  <div className="hgClosingActions"><a className="mockRedBtn" href="/get-started">Get a Free Estimate <ArrowRight size={18} aria-hidden="true"/></a><PhoneContact className="hgClosingContact"/><div className="hgAudienceShortcuts"><a href="/residential">Residential services</a><a href="/commercial">Commercial &amp; HOA services</a><a href="/storefront-pricing">Storefront window plans</a></div></div>
 </section>
 <QuickContact blocked={open||serviceMenuOpen||Boolean(activeVideo)}/>
-</main><footer className="mockFooter hgFooter"><div className="mockFooterBrand"><img src="/samson-approved-logo.png" alt="Samson Professional Window Cleaning"/></div><div className="hgFooterContact"><a href="tel:+19802497738">980-249-7738</a><a href="/get-started">Get a Free Estimate <ArrowRight size={15} aria-hidden="true"/></a></div><div className="hgFooterLinks"><a href="/residential">Residential</a><a href="/commercial">Commercial &amp; HOA</a>{homeServiceLinks.map(service=><a key={service.slug} href={'/'+service.slug}>{service.title}</a>)}<a href="/storefront-pricing">Storefront window plans</a><a href="#quick-contact">Contact Samson</a><a href="https://www.instagram.com/samsoncleans/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.youtube.com/@samsoncleans" target="_blank" rel="noopener noreferrer">YouTube</a><a href="/checkout">Existing booking</a><a href="/storefront-terms">Existing subscription terms</a><a href="/privacy">Privacy</a></div></footer>
+</main><footer className="mockFooter hgFooter"><div className="mockFooterBrand"><img src="/samson-approved-logo.png" alt="Samson Professional Window Cleaning"/></div><div className="hgFooterContact"><PhoneContact compact/><a href="/get-started">Get a Free Estimate <ArrowRight size={15} aria-hidden="true"/></a></div><div className="hgFooterLinks"><a href="/residential">Residential</a><a href="/commercial">Commercial &amp; HOA</a>{homeServiceLinks.map(service=><a key={service.slug} href={'/'+service.slug}>{service.title}</a>)}<a href="/storefront-pricing">Storefront window plans</a><a href="#quick-contact">Contact Samson</a><a href="https://www.instagram.com/samsoncleans/" target="_blank" rel="noopener noreferrer">Instagram</a><a href="https://www.youtube.com/@samsoncleans" target="_blank" rel="noopener noreferrer">YouTube</a><a href="/checkout">Existing booking</a><a href="/storefront-terms">Existing subscription terms</a><a href="/privacy">Privacy</a></div></footer>
 </>}
