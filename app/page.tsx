@@ -238,6 +238,7 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
     <h2 id="samson-about-heading">THE SAMSON <span>STANDARD.</span></h2>
     <div className="mockAboutExperience" aria-label="15 years in business"><strong>15</strong><span>YEARS IN<br/>BUSINESS</span></div>
     <p className="mockAboutIntro">I’m on every job. I do the work myself. Work directly with Samson.</p>
+    <p>Samson isn’t a large-scale cleaning company. I’m Zach “Samson” Hulce—an owner-operator who works directly for and with my customers.</p>
     <p>For 15 years, I’ve built Samson Professional Window Cleaning on dependable service, attention to detail and professional results.</p>
     <p>I’ll review your property’s needs, confirm the estimate and personally lead your window cleaning, gutter cleaning, pressure washing or soft washing.</p>
     <p>Any extra crew members I bring are background checked and complete my in-house Samson-certified training before assisting me.</p>
@@ -252,6 +253,17 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
     <img className="hgOwnerPhoto" src="/images/zach-owner-portrait.jpg" alt="Zach “Samson” Hulce, owner-operator of Samson" width={1284} height={1591} loading="lazy" decoding="async"/>
     <figcaption><strong>Zach “Samson” Hulce</strong><span>Owner-operator, Samson</span><img className="hgOwnerSignature" src="/images/zach-signature-gold.png" alt="Zach Hulce’s signature" width={2170} height={725} loading="lazy" decoding="async"/></figcaption>
   </figure>
+  <div className="hgHistory" aria-labelledby="samson-history-heading">
+    <div className="hgHistoryHeading"><div><p className="mockEyebrow">Years of hands-on experience</p><h3 id="samson-history-heading">A look back <span>at Samson.</span></h3><p>Earlier projects, familiar faces and the equipment behind years of real work. Today, you still work directly with me.</p></div><PhoneContact className="hgHistoryContact"/></div>
+    <div className="hgHistoryGrid">
+      <figure className="hgHistoryCard"><div className="hgHistoryPhoto"><img src="/images/about/samson-trailer.jpg" alt="Two uniformed window cleaners beside a branded Samson trailer" loading="lazy" decoding="async"/></div><figcaption><strong>The Samson trailer</strong><span>An earlier work setup. The phone number and service list printed on the trailer are historical; use this website for today’s services and contact details.</span></figcaption></figure>
+      <figure className="hgHistoryCard"><div className="hgHistoryPhoto"><img src="/images/about/samson-earlier-work.jpg" alt="Two window cleaners with ladders and branded work vehicles" loading="lazy" decoding="async"/></div><figcaption><strong>Years in the trade</strong><span>A photo from earlier Samson working days.</span></figcaption></figure>
+      <figure className="hgHistoryCard"><div className="hgHistoryPhoto"><img src="/images/about/samson-earlier-team.jpg" alt="An earlier Samson crew in uniform outside a stone building" loading="lazy" decoding="async"/></div><figcaption><strong>Part of the Samson story</strong><span>An earlier crew photo from the Samson archives.</span></figcaption></figure>
+      <figure className="hgHistoryCard"><div className="hgHistoryPhoto"><img src="/images/about/residential-window-project.jpg" alt="Window cleaning in progress at a large brick home" loading="lazy" decoding="async"/></div><figcaption><strong>Residential window work</strong><span>Hands-on cleaning at a past residential project.</span></figcaption></figure>
+      <figure className="hgHistoryCard"><div className="hgHistoryPhoto"><img src="/images/about/architectural-window-project.jpg" alt="Window cleaners working on tall glass at a contemporary home" loading="lazy" decoding="async"/></div><figcaption><strong>Glass, detail and experience</strong><span>A past project with large architectural windows.</span></figcaption></figure>
+      <figure className="hgHistoryCard"><div className="hgHistoryPhoto"><img src="/images/about/exterior-washing-project.jpg" alt="Exterior washing in progress at a white house" loading="lazy" decoding="async"/></div><figcaption><strong>Exterior care in action</strong><span>Real work from an earlier exterior cleaning project.</span></figcaption></figure>
+    </div>
+  </div>
   <div className="hgOwnerBenefits" aria-label="Working directly with the owner">
     <article><h3>Direct communication</h3><p>I review your estimate, personally work on your property and follow up with you.</p></article>
     <article><h3>Owner-performed work</h3><p>I lead and work on every job. When needed, trained, background-checked crew members assist me.</p></article>

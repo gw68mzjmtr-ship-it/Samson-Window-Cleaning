@@ -58,6 +58,23 @@
 .hgOwnerGuarantee h3{margin:0 0 12px;color:#e7bc50;font:700 28px/1.15 'Barlow Condensed',Impact,sans-serif}
 .hgOwnerGuarantee p{margin:0;color:#fff;font-size:17px;line-height:1.7}
 .hgOwnerGuarantee>span{display:block;margin-top:12px;color:#d6c7aa;font-size:12px;line-height:1.6}
+.hgHistory{grid-column:1/-1;min-width:0;padding-top:28px;border-top:1px solid #43382b}
+.hgHistoryHeading{display:flex;align-items:flex-end;justify-content:space-between;gap:25px;margin-bottom:23px}
+.hgHistoryHeading>div{max-width:720px}
+.hgHistoryHeading .mockEyebrow{margin-bottom:12px}
+.hgHistoryHeading h3{margin:0;color:#fff;font:800 clamp(32px,4vw,46px)/1.05 'Barlow Condensed',Impact,sans-serif;text-transform:uppercase}
+.hgHistoryHeading h3 span{color:#ed1c2e}
+.hgHistoryHeading>div>p:last-child{margin:16px 0 0;color:#c8c8c8;font-size:14px;line-height:1.8}
+.hgHistoryContact{flex-shrink:0;color:#dfc48b}
+.hgHistoryGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+.hgHistoryCard{min-width:0;margin:0;overflow:hidden;border:1px solid #493c2b;border-radius:7px;background:#101112}
+.hgHistoryPhoto{aspect-ratio:4/3;background:#050606;border-bottom:1px solid #493c2b}
+.hgHistoryPhoto img{display:block;width:100%;height:100%;object-fit:contain}
+.hgHistoryCard figcaption{display:flex;flex-direction:column;gap:8px;padding:17px 18px 19px}
+.hgHistoryCard figcaption strong{color:#fff;font:700 23px/1.15 'Barlow Condensed',Impact,sans-serif}
+.hgHistoryCard figcaption span{color:#bfbcb6;font-size:12px;line-height:1.75}
+@media(max-width:900px){.hgHistoryGrid{grid-template-columns:repeat(2,minmax(0,1fr))}.hgHistoryHeading{align-items:flex-start;flex-direction:column;gap:15px}}
+@media(max-width:520px){.hgHistoryGrid{grid-template-columns:1fr;gap:18px}.hgHistoryCard figcaption{padding:17px 19px}.hgHistoryHeading>div>p:last-child{font-size:13px}}
 @media(max-width:900px){.mockAbout.hgAboutOwner{grid-template-columns:1fr;gap:29px}.hgOwnerPortrait{justify-self:start}}
 @media(max-width:600px){.hgOwnerBenefits{grid-template-columns:1fr;gap:23px}.hgOwnerGuarantee{padding:22px 20px}.hgOwnerGuarantee p{font-size:16px}}
 @media(max-width:480px){.hgOwnerPortrait{width:min(260px,100%)}}
