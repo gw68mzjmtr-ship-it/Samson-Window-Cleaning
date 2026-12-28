@@ -143,7 +143,7 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
   <div className="mockHeroContent">
     <p className="mockEyebrow white">Residential · Commercial · HOA</p>
     <h1>Window &amp; Exterior<br/><em>Cleaning.</em></h1>
-    <p>Owner-operated window cleaning, gutter cleaning, pressure washing and soft washing for homes, businesses and HOA properties in Charlotte, Concord and Lake Norman. Work directly with Zach to confirm your estimate, service details and cleaning.</p>
+    <p>I’m Zach “Samson” Hulce, Charlotte’s residential exterior cleaning expert. I provide window cleaning, gutter cleaning, pressure washing and soft washing for homes, businesses and HOA properties in Charlotte, Concord and Lake Norman. You work directly with me.</p>
     <div className="mockTrust">
       <span><ShieldCheck/>15 Years<br/>In Business</span>
       <span><Gem/>Owner-Operated<br/>Personal Service</span>
@@ -160,7 +160,7 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
     <div className="svFeatureCopy">
       <p className="svEyebrow">Featured this season</p>
       <h2 id="samson-seasonal-video-title">A fresh start.<br/><span>For your whole exterior.</span></h2>
-      <p>Window cleaning, gutter cleaning, pressure washing and soft washing. Exterior care for your home or business, with Zach as your direct point of contact.</p>
+      <p>From clean windows and gutters to refreshed siding and outdoor surfaces, I bring hands-on exterior care to your home or business.</p>
       <a className="svServicesLink" href="#services">Explore our services <ArrowRight size={18} aria-hidden="true"/></a>
     </div>
     <div className="svFeatureMedia">
@@ -178,7 +178,7 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
   <div className="mockFleetCopy">
     <p className="mockEyebrow">Owner-operated. Ready for the job.</p>
     <h2 id="samson-fleet-heading">BUILT FOR <span>THE JOB.</span></h2>
-    <p>Samson is owner-operated, with organized equipment and hands-on care for your home, storefront or commercial property. You work directly with Zach to discuss the job and arrange service.</p>
+    <p>I bring the equipment and hands-on care your home, storefront or commercial property needs. From the estimate to the cleaning, you work directly with me.</p>
     
     <a href="#work" className="mockFleetLink">See Our Work <ArrowRight size={17}/></a>
   </div>
@@ -236,9 +236,10 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
     <p className="mockEyebrow">About Samson</p>
     <h2 id="samson-about-heading">THE SAMSON <span>STANDARD.</span></h2>
     <div className="mockAboutExperience" aria-label="15 years in business"><strong>15</strong><span>YEARS IN<br/>BUSINESS</span></div>
-    <p className="mockAboutIntro">Owner-operated. Personal from the first call.</p>
-    <p>Samson Professional Window Cleaning is Zach’s owner-operated business, built on 15 years of dependable service, attention to detail and professional results.</p>
-    <p>From window cleaning and gutter cleaning to pressure washing and soft washing, you work directly with Zach to discuss what your property needs, confirm the estimate and arrange your cleaning.</p>
+    <p className="mockAboutIntro">I’m on every job. I do the work myself. You work directly with me.</p>
+    <p>For 15 years, I’ve built Samson Professional Window Cleaning on dependable service, attention to detail and professional results.</p>
+    <p>I’ll review your property’s needs, confirm the estimate and personally lead your window cleaning, gutter cleaning, pressure washing or soft washing.</p>
+    <p>Any extra crew members I bring are background checked and complete my in-house Samson-certified training before assisting me.</p>
     <div className="mockAboutPrinciples">
       <span><Check size={16}/> Direct communication</span>
       <span><Check size={16}/> Dependable scheduling</span>
@@ -247,18 +248,18 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
     <a className="mockRedBtn mockAboutCta" href="/get-started">Get a Free Estimate <ArrowRight size={17}/></a>
   </div>
   <figure className="hgOwnerPortrait">
-    <img className="hgOwnerPhoto" src="/images/zach-owner-portrait.jpg" alt="Zach, owner-operator of Samson" width={1284} height={1591} loading="lazy" decoding="async"/>
-    <figcaption><strong>Zach</strong><span>Owner-operator, Samson</span><img className="hgOwnerSignature" src="/images/zach-signature-gold.png" alt="Zach Hulce’s signature" width={2170} height={725} loading="lazy" decoding="async"/></figcaption>
+    <img className="hgOwnerPhoto" src="/images/zach-owner-portrait.jpg" alt="Zach “Samson” Hulce, owner-operator of Samson" width={1284} height={1591} loading="lazy" decoding="async"/>
+    <figcaption><strong>Zach “Samson” Hulce</strong><span>Owner-operator, Samson</span><img className="hgOwnerSignature" src="/images/zach-signature-gold.png" alt="Zach Hulce’s signature" width={2170} height={725} loading="lazy" decoding="async"/></figcaption>
   </figure>
   <div className="hgOwnerBenefits" aria-label="Working directly with the owner">
-    <article><h3>Direct communication</h3><p>The same person who discusses your estimate does the work and follows up with you.</p></article>
-    <article><h3>Owner-performed work</h3><p>Zach cleans your property himself, with care for the details you discussed and agreed on.</p></article>
-    <article><h3>Personal accountability</h3><p>No middleman or employee handoff. Questions and follow-up go directly to Zach, the owner responsible for your cleaning.</p></article>
+    <article><h3>Direct communication</h3><p>I review your estimate, personally work on your property and follow up with you.</p></article>
+    <article><h3>Owner-performed work</h3><p>I lead and work on every job. When needed, trained, background-checked crew members assist me.</p></article>
+    <article><h3>Personal accountability</h3><p>You work directly with me for questions and follow-up. I’m responsible for your cleaning and the details we agreed on.</p></article>
   </div>
   <div className="hgOwnerGuarantee"><h3>My workmanship guarantee</h3><p>“If I miss an area during your cleaning, I’ll return to correct it at no extra cost.”</p><span>— Zach, owner-operator</span></div>
 </section>
 <section className="hgClosing" id="contact" aria-labelledby="book-service-heading">
-  <div><p className="mockEyebrow">Start with a free estimate</p><h2 id="book-service-heading">Let’s care for<br/><span>your property.</span></h2><p>Tell Zach what needs cleaning. He’ll review your request, confirm the scope and price, and arrange service with you.</p></div>
+  <div><p className="mockEyebrow">Start with a free estimate</p><h2 id="book-service-heading">Let’s care for<br/><span>your property.</span></h2><p>Tell me what needs cleaning. I’ll review your request, confirm the scope and price, and arrange service directly with you.</p></div>
   <div className="hgClosingActions"><a className="mockRedBtn" href="/get-started">Get a Free Estimate <ArrowRight size={18} aria-hidden="true"/></a><a className="hgClosingPhone" href="tel:+19802497738"><Phone size={20} aria-hidden="true"/>980-249-7738</a><div className="hgAudienceShortcuts"><a href="/residential">Residential services</a><a href="/commercial">Commercial &amp; HOA services</a><a href="/storefront-pricing">Storefront window plans</a></div></div>
 </section>
 <QuickContact blocked={open||serviceMenuOpen||Boolean(activeVideo)}/>

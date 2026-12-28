@@ -16,7 +16,7 @@ export type ExteriorService={
 export const exteriorServices:Record<ExteriorServiceSlug,ExteriorService>={
  'gutter-cleaning':{
   slug:'gutter-cleaning',title:'Gutter Cleaning',headline:['Gutter','Cleaning'],
-  intro:'Clear leaves and debris from your gutters with Zach, Samson’s owner-operator. Get a property-specific estimate that accounts for your gutter sections, roofline and access.',
+  intro:'I’m Zach “Samson” Hulce. I personally clear leaves and debris from your gutters and remain your direct contact. Your estimate accounts for your gutter sections, roofline and access.',
   summary:'Gutter cleaning to clear leaves and debris, with an estimate tailored to your property.',
   detail:'Every property has a different roofline, layout and access. Share the areas you want cleaned and any concerns you’ve noticed so Zach can review your request.',
   scope:[
@@ -32,7 +32,7 @@ export const exteriorServices:Record<ExteriorServiceSlug,ExteriorService>={
  },
  'pressure-washing':{
   slug:'pressure-washing',title:'Pressure Washing',headline:['Pressure','Washing'],
-  intro:'Refresh driveways, walkways and patios with owner-operated pressure washing from Samson. Work directly with Zach on an estimate based on the surfaces, condition and access.',
+  intro:'I’m Zach “Samson” Hulce. I personally pressure wash driveways, walkways and patios, and you work directly with me. Your estimate is based on the surfaces, condition and access.',
   summary:'Pressure washing for driveways, walkways and patios. Refresh the outdoor areas you use every day.',
   detail:'Start with the areas you have in mind. Zach will review the material, condition and access with you, then agree on the appropriate work and price.',
   scope:[
@@ -48,7 +48,7 @@ export const exteriorServices:Record<ExteriorServiceSlug,ExteriorService>={
  },
  'soft-washing':{
   slug:'soft-washing',title:'Soft Washing',headline:['Soft','Washing'],
-  intro:'Freshen up siding and exterior surfaces with owner-operated soft washing from Samson. Zach will prepare a property-specific estimate based on the areas to be cleaned, their condition and access.',
+  intro:'I’m Zach “Samson” Hulce. I personally soft wash siding and exterior surfaces, and you work directly with me. Your estimate is based on the areas to be cleaned, their condition and access.',
   summary:'Soft washing for siding and property exteriors, with an estimate for the areas you want cleaned.',
   detail:'Share the areas you want cleaned, the surface materials and any concerns you’ve noticed. Zach will discuss the condition and access with you before confirming your estimate.',
   scope:[

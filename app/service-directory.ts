@@ -55,13 +55,13 @@ export const serviceAudienceDetails={
  residential:{
   title:'Residential',label:'For your home',hubHref:'/residential',estimateHref:'/residential-estimate',
   headline:['Your home.','A fresh outlook.'],
-  intro:'Window cleaning, gutter cleaning, pressure washing and soft washing for your home. Work directly with Zach, Samson’s owner-operator, from your free estimate through your cleaning.',
+  intro:'I’m Zach “Samson” Hulce, Charlotte’s residential exterior cleaning expert. From your free estimate through window cleaning, gutter cleaning, pressure washing or soft washing, I’m your direct contact and personally work on your home.',
   image:'/Residential%20Homes.png',imageAlt:'Residential home with large windows and outdoor living areas',
  },
  commercial:{
   title:'Commercial',label:'For your business',hubHref:'/commercial',estimateHref:'/commercial-assessment',
   headline:['Your property.','A stronger impression.'],
-  intro:'Window cleaning, gutter cleaning, pressure washing and soft washing for businesses and HOA properties. Work directly with Zach, Samson’s owner-operator, to confirm the right scope for your property.',
+  intro:'I’m Zach “Samson” Hulce, Samson’s owner-operator. I provide window cleaning, gutter cleaning, pressure washing and soft washing for businesses and HOA properties. You work directly with me, and I personally work on every job.',
   image:'/Commercial%20Properties.png',imageAlt:'Commercial building with exterior glass and landscaping',
  },
 } as const;
