@@ -247,7 +247,7 @@ useEffect(()=>{if(!activeVideo)return;const previous=document.body.style.overflo
     <a className="mockRedBtn mockAboutCta" href="/get-started">Get a Free Estimate <ArrowRight size={17}/></a>
   </div>
   <figure className="hgOwnerPortrait">
-    <img className="hgOwnerPhoto" src="/samson-window-cleaning-team-member-Zach.jpg" alt="Zach, owner-operator of Samson, in his black Samson polo and cap" width={300} height={300} loading="lazy" decoding="async"/>
+    <img className="hgOwnerPhoto" src="/images/zach-owner-portrait.jpg" alt="Zach, owner-operator of Samson" width={1284} height={1591} loading="lazy" decoding="async"/>
     <figcaption><strong>Zach</strong><span>Owner-operator, Samson</span><img className="hgOwnerSignature" src="/images/zach-signature-gold.png" alt="Zach Hulce’s signature" width={2170} height={725} loading="lazy" decoding="async"/></figcaption>
   </figure>
   <div className="hgOwnerBenefits" aria-label="Working directly with the owner">
